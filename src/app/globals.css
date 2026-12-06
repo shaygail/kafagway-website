@@ -10,7 +10,7 @@
   --color-muted: var(--muted);
   --color-ink-soft: var(--ink-soft);
   --color-paper-soft: var(--paper-soft);
-  --font-sans: var(--font-source), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 }
 
