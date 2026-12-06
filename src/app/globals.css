@@ -11,7 +11,15 @@
   --color-ink-soft: var(--ink-soft);
   --color-paper-soft: var(--paper-soft);
   --font-sans: var(--font-source), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist", sans-serif;
+}
+
+@font-face {
+  font-family: "Geist";
+  src: url("/fonts/Geist-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
 }
 
 html {
@@ -36,8 +44,10 @@ h2,
 h3,
 h4,
 h5,
-h6 {
-  font-family: var(--font-display), sans-serif;
+h6,
+.display,
+.display-md {
+  font-family: "Geist", sans-serif;
 }
 
 ::selection {

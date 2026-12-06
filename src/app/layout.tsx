@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Source_Sans_3 } from "next/font/google";
+import { Source_Sans_3 } from "next/font/google";
 import { BookingBar } from "@/components/layout/BookingBar";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -8,12 +8,6 @@ import { MenuProvider } from "@/components/layout/MenuContext";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
-
-const geist = Geist({
-  subsets: ["latin"],
-  variable: "--font-geist",
-  display: "swap",
-});
 
 const sourceSans = Source_Sans_3({
   subsets: ["latin"],
@@ -48,7 +42,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geist.variable} ${sourceSans.variable} h-full antialiased`}>
+    <html lang="en" className={`${sourceSans.variable} h-full antialiased`}>
+      <head>
+        <link
+          rel="preload"
+          href="/fonts/Geist-Variable.woff2"
+          as="font"
+          type="font/woff2"
+          crossOrigin="anonymous"
+        />
+      </head>
       <body className="min-h-full bg-paper text-ink">
         <MenuProvider>
           <ScrollProgress />
