@@ -82,7 +82,7 @@ The delivery function is `deliverEnquiry` in `src/lib/enquiry.ts`.
 
 `NEXT_PUBLIC_BOOKING_URL` (see `.env.example`) is that scheduler page. The default is https://kafagway-px.vercel.app/book. This website calls its `/api/book`. The scheduler only allows itself to be framed by https://kafagwaydentalcenter.com and https://www.kafagwaydentalcenter.com, so the form is rendered here instead of in an iframe.
 
-The red button scrolls to `#scheduler`. The call button stays. “Open the scheduler in a new tab” opens the same scheduler. “Message the clinic on Facebook” stays a message link: https://www.facebook.com/kafagwaydentalcenter/
+`/book` uses the same booking layout as the patient app: reason, date, time, and the red confirm button. “Open the scheduler in a new tab” opens the same scheduler. “Message the clinic on Facebook” stays a message link: https://www.facebook.com/kafagwaydentalcenter/
 
 Book buttons elsewhere go to `/book`, so people stay on this website and use that scheduler.
 
