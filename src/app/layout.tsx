@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Source_Sans_3 } from "next/font/google";
 import { BookingBar } from "@/components/layout/BookingBar";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -8,13 +7,6 @@ import { MenuProvider } from "@/components/layout/MenuContext";
 import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { siteConfig } from "@/config/site";
 import "./globals.css";
-
-const sourceSans = Source_Sans_3({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-source",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -42,7 +34,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sourceSans.variable} h-full antialiased`}>
+    <html lang="en" className="h-full antialiased">
       <head>
         <link
           rel="preload"

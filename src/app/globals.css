@@ -10,7 +10,7 @@
   --color-muted: var(--muted);
   --color-ink-soft: var(--ink-soft);
   --color-paper-soft: var(--paper-soft);
-  --font-sans: var(--font-source), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Geist", sans-serif;
 }
 
@@ -19,7 +19,7 @@
   src: url("/fonts/Geist-Variable.woff2") format("woff2");
   font-weight: 100 900;
   font-style: normal;
-  font-display: block;
+  font-display: swap;
 }
 
 html {

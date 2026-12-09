@@ -40,7 +40,7 @@ function formatDay(iso: string, options: Intl.DateTimeFormatOptions) {
 }
 
 const fieldClass =
-  "w-full rounded-lg border border-ink/30 bg-transparent px-2.5 text-sm text-ink outline-none placeholder:text-brown focus-visible:border-red focus-visible:ring-3 focus-visible:ring-red/40";
+  "w-full rounded-lg border border-ink/30 bg-transparent px-2.5 font-sans text-sm text-ink outline-none placeholder:text-brown focus-visible:border-red focus-visible:ring-3 focus-visible:ring-red/40";
 
 export function ClinicScheduler() {
   const baseId = useId();
