@@ -47,7 +47,7 @@ export function ArrowButton({
   className?: string;
 }) {
   const classes = cn(classNameFor(variant, className), "relative");
-  const native = external || href.startsWith("tel:") || href.startsWith("mailto:");
+  const native = external || href.startsWith("#") || href.startsWith("tel:") || href.startsWith("mailto:");
   if (native) {
     return (
       <a href={href} className={classes} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined}>

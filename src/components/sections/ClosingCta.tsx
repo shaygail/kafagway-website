@@ -14,7 +14,7 @@ export function ClosingCta() {
           </h2>
           <p className="measure mt-6 text-paper-soft">{copy.body}</p>
           <div className="mt-10">
-            <ArrowButton href="/booking" variant="red">
+            <ArrowButton href="/book" variant="red">
               {copy.cta}
             </ArrowButton>
           </div>

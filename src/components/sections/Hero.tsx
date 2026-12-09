@@ -30,7 +30,7 @@ export function Hero() {
                 </h1>
                 <p className="measure mt-5 text-base text-paper-soft sm:text-lg">{copy.supporting}</p>
                 <div className="mt-7 flex flex-col items-start gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-8">
-                  <ArrowButton href="/booking" variant="red">
+                  <ArrowButton href="/book" variant="red">
                     {copy.primaryCta}
                   </ArrowButton>
                   <ArrowButton href="/services" variant="ghost">

@@ -25,7 +25,7 @@ export function BookingBar() {
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-ink/10 bg-paper/95 backdrop-blur-md md:hidden">
       <div className="px-4 pt-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
         <Link
-          href="/booking"
+          href="/book"
           className="flex min-h-12 items-center justify-between bg-ink px-4 text-paper"
         >
           <span>Book a Consultation</span>
