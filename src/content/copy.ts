@@ -55,7 +55,7 @@ export const homeCopy = {
       {
         number: "01",
         title: "Get in touch",
-        body: "Call, email, or message the clinic on Facebook and say you would like to be seen.",
+        body: "Book a time on the clinic schedule, or call or email and say you would like to be seen.",
       },
       {
         number: "02",
@@ -78,7 +78,7 @@ export const homeCopy = {
   closing: {
     eyebrow: "Appointments",
     headline: "Your next smile starts here.",
-    body: "Request a visit through the clinic’s Facebook page, or call the clinic directly.",
+    body: "Book a time on the clinic schedule, or call the clinic directly.",
     cta: "Book Your Visit",
   },
 } as const;
@@ -140,7 +140,7 @@ export const servicesPageCopy = {
 export const contactCopy = {
   eyebrow: "Contact",
   headline: "Speak with the clinic.",
-  lede: "Call, email, or send a general note. For an appointment, Facebook is the route the clinic publishes today.",
+  lede: "Call, email, or send a general note. For an appointment, book a time on the clinic schedule. Facebook is a way to message the clinic.",
   formTitle: "A general enquiry",
   formNote:
     "Please do not include detailed medical or health information. This form is for practical questions only.",
@@ -150,7 +150,7 @@ export const faqs = [
   {
     question: "How do I request an appointment?",
     answer:
-      "The current website sends appointment requests to the clinic’s Facebook page. You can also call or email using the details on this site.",
+      "Book a time on the clinic schedule from the booking page. A confirmed visit is saved there. You can also call or email using the details on this site. Facebook is a way to message the clinic, not the booking path.",
   },
   {
     question: "Where is the clinic?",
@@ -172,14 +172,14 @@ export const faqs = [
 export const bookingCopy = {
   eyebrow: "Booking",
   headline: "Request a visit.",
-  lede: "Appointments are arranged through the clinic’s Facebook page. There is no calendar on this website, and no availability is shown.",
-  primary: "Book via Facebook",
+  lede: "Choose a time on the clinic schedule, or call the clinic. A confirmed visit is saved on that schedule. This page does not list times of its own.",
+  primary: "Book on the schedule",
   secondary: "Call the Clinic",
   emailLabel: "Email the clinic",
-  futureEyebrow: "Reserved",
-  futureTitle: "Online scheduling",
+  futureEyebrow: "Schedule",
+  futureTitle: "Book on the clinic schedule",
   futureBody:
-    "Nothing is connected here yet. When the clinic chooses a booking system, it will sit in this space. This module does not show open times, and it cannot confirm a visit.",
+    "Times are Philippine time. Each visit is 30 minutes. The clinic sees the booking when it is confirmed.",
 } as const;
 
 export const privacyCopy = {
@@ -189,7 +189,8 @@ export const privacyCopy = {
     "Kafagway Dental Center has not supplied a privacy policy for this redesign. What follows is a plain description of this website only. It is not legal advice, and it should be replaced before launch.",
     "The enquiry form asks for your name, email address, an optional phone number, and a general message. It also asks you to acknowledge this notice. Do not send detailed medical or health information through the form.",
     "Until a form service is connected, this website does not store or deliver those messages. A failed or unconfigured submission is shown as such. It is not treated as received by the clinic.",
-    "The site does not include analytics, advertising cookies, or a patient portal. External links to Facebook, Instagram, email, phone, and maps leave this website.",
+    "A confirmed visit sends your name, mobile number, and any optional email or note to the clinic schedule.",
+    "The site does not include analytics, advertising cookies, or a patient portal. External links to Facebook, Instagram, email, phone, and maps leave this website. Facebook is a way to message the clinic, not the booking path.",
     "Questions about personal information can be sent to the clinic email published on the contact page.",
   ],
 } as const;

@@ -26,10 +26,10 @@ export const clinic = {
     label: "Facebook",
   },
   /**
-   * The current homepage button “Book appointment via facebook”
-   * links here. No separate Facebook appointment URL was published.
+   * Patient-management scheduler. /book reads its open times and saves confirmed visits there.
+   * Facebook stays a message link (clinic.facebook.url), not the booking path.
    */
-  bookingUrl: "https://www.facebook.com/kafagwaydentalcenter/",
+  schedulerUrl: process.env.NEXT_PUBLIC_BOOKING_URL || "https://kafagway-px.vercel.app/book",
   instagram: {
     url: "https://www.instagram.com/kafagwaydental",
     label: "Instagram",
@@ -79,7 +79,7 @@ export const navigation = [
 
 export const footerNavigation = [
   ...navigation,
-  { href: "/booking", label: "Booking" },
+  { href: "/book", label: "Booking" },
   { href: "/privacy", label: "Privacy" },
 ] as const;
 
