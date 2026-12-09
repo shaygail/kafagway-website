@@ -12,7 +12,7 @@ The visual direction follows the written redesign brief for a calm, high-contras
 | `/services` | The seven treatments published on the current clinic website |
 | `/about` | Philosophy, placeholder gallery, team names with empty biographies |
 | `/contact` | Phone, email, address, hours, directions, general enquiry form |
-| `/booking` | Facebook booking, phone, and an empty slot for a future scheduler |
+| `/book` | Clinic scheduler, phone, and a Facebook message link |
 | `/privacy` | Placeholder notice. Not a legal policy |
 
 ## Run locally
@@ -32,7 +32,7 @@ Edit the typed files. Layout components read them; they do not hard-code clinic 
 
 | File | What it holds |
 | --- | --- |
-| `src/content/clinic.ts` | Address, phone, email, Facebook, Instagram, hours, map link, navigation |
+| `src/content/clinic.ts` | Address, phone, email, Facebook, Instagram, scheduler URL, hours, map link, navigation |
 | `src/content/copy.ts` | Headlines, about text, team names, FAQs, booking and privacy copy |
 | `src/content/services.ts` | Treatment list |
 | `src/content/assets.ts` | Image paths, alt text, and the placeholder flag |
@@ -78,15 +78,15 @@ The delivery function is `deliverEnquiry` in `src/lib/enquiry.ts`.
 
 ## Booking
 
-There is no calendar and no invented availability.
+`/book` uses the same booking system as the patient-management app at https://kafagway-px.vercel.app/book. This site does not build a second calendar and does not invent open times. The form asks that scheduler for open times, and a confirmed visit is saved on the clinic schedule. `/booking` redirects to `/book`.
 
-The primary action, “Book via Facebook”, uses the URL on the current homepage button “Book appointment via facebook”:
+`NEXT_PUBLIC_BOOKING_URL` (see `.env.example`) is that scheduler page. The default is https://kafagway-px.vercel.app/book. This website calls its `/api/book`. The scheduler only allows itself to be framed by https://kafagwaydentalcenter.com and https://www.kafagwaydentalcenter.com, so the form is rendered here instead of in an iframe.
 
-https://www.facebook.com/kafagwaydentalcenter/
+The red button scrolls to `#scheduler`. The call button stays. “Open the scheduler in a new tab” opens the same scheduler. “Message the clinic on Facebook” stays a message link: https://www.facebook.com/kafagwaydentalcenter/
 
-No separate Facebook appointment plugin URL was published. The footer also links the same page. Instagram, from the current site, is https://www.instagram.com/kafagwaydental.
+Book buttons elsewhere go to `/book`, so people stay on this website and use that scheduler.
 
-`src/components/sections/FutureBooking.tsx` is the empty module for a later scheduler. Replace its contents when a system is chosen. Do not render fake times.
+Times in the scheduler are Philippine time. Each visit is 30 minutes. Instagram, from the current site, is https://www.instagram.com/kafagwaydental.
 
 ## What still needs the clinic
 
@@ -142,7 +142,6 @@ Two lines from the current service copy were kept as the clinic’s own wording,
 **Still to connect**
 
 - Enquiry webhook
-- Real scheduler, if they want one besides Facebook
 - Privacy policy reviewed for the clinic
 - Production domain, then set `NEXT_PUBLIC_SITE_URL`
 - Analytics, if wanted. None is installed
