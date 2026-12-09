@@ -43,7 +43,7 @@ export default function ServicesPage() {
                     <ArrowButton href="/contact" variant="ink">
                       {copy.enquire}
                     </ArrowButton>
-                    <ArrowButton href="/booking" variant="ghost">
+                    <ArrowButton href="/book" variant="ghost">
                       {copy.book}
                     </ArrowButton>
                   </div>

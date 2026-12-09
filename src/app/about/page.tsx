@@ -76,7 +76,7 @@ export default function AboutPage() {
             <p className="mt-5 max-w-xl text-paper-soft">{aboutCopy.ctaBody}</p>
           </div>
           <div className="lg:col-span-5 lg:justify-self-end">
-            <ArrowButton href="/booking" variant="red">
+            <ArrowButton href="/book" variant="red">
               {homeCopy.hero.primaryCta}
             </ArrowButton>
           </div>

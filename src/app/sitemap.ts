@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
 
-const paths = ["/", "/services", "/about", "/contact", "/booking", "/privacy"];
+const paths = ["/", "/services", "/about", "/contact", "/book", "/privacy"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return paths.map((path) => ({
