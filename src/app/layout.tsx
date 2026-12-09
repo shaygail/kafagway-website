@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { GeistSans } from "geist/font/sans";
 import { BookingBar } from "@/components/layout/BookingBar";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
@@ -34,17 +35,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <head>
-        <link
-          rel="preload"
-          href="/fonts/Geist-Variable.woff2"
-          as="font"
-          type="font/woff2"
-          crossOrigin="anonymous"
-        />
-      </head>
-      <body className="min-h-full bg-paper text-ink">
+    <html lang="en" className={`${GeistSans.variable} h-full antialiased`}>
+      <body className={`${GeistSans.className} min-h-full bg-paper text-ink`}>
         <MenuProvider>
           <ScrollProgress />
           <a className="skip" href="#content">
