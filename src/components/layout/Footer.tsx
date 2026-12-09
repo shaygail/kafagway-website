@@ -12,7 +12,7 @@ export function Footer() {
         <div className="md:col-span-4">
           <Logo />
           <p className="mt-6 max-w-xs text-sm leading-relaxed text-ink-soft">
-            Personalised dental care in Baguio City. Appointments are arranged through Facebook, or by calling the clinic.
+            Personalised dental care in Baguio City. Appointments are booked on the clinic schedule, or by calling the clinic.
           </p>
         </div>
         <nav aria-label="Footer" className="md:col-span-3">

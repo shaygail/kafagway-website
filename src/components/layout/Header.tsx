@@ -61,7 +61,7 @@ export function Header() {
         </nav>
         <div className="flex items-center gap-2">
           <div className="hidden lg:block">
-            <ArrowButton href="/booking" variant={overlay ? "ghost" : "ink"}>
+            <ArrowButton href="/book" variant={overlay ? "ghost" : "ink"}>
               Book
             </ArrowButton>
           </div>
@@ -103,7 +103,7 @@ export function Header() {
             <div className="flex flex-1 flex-col justify-between py-10">
               <Navigation orientation="vertical" onNavigate={() => setOpen(false)} />
               <div className="space-y-5 border-t border-ink/10 pt-6">
-                <ArrowButton href="/booking" variant="red" className="w-full justify-between">
+                <ArrowButton href="/book" variant="red" className="w-full justify-between">
                   Book a Consultation
                 </ArrowButton>
                 <a className="block text-lg" href={`tel:${clinic.phone.tel}`}>

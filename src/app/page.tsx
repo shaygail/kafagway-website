@@ -13,7 +13,7 @@ import { dentistSchema } from "@/lib/schema";
 export const metadata = createMetadata({
   title: "Kafagway Dental Center · Baguio City",
   description:
-    "Personalised dental care at Kafagway Dental Center in Baguio City. Individual treatment plans, approachable fees, and appointments via Facebook or phone.",
+    "Personalised dental care at Kafagway Dental Center in Baguio City. Individual treatment plans, approachable fees, and appointments on the clinic schedule or by phone.",
   path: "/",
 });
 

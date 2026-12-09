@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: `%s · ${siteConfig.name}`,
   },
   description:
-    "Kafagway Dental Center offers personalised dental care in Baguio City. Book a consultation through the clinic’s Facebook page or by phone.",
+    "Kafagway Dental Center offers personalised dental care in Baguio City. Book a consultation on the clinic schedule or by phone.",
   applicationName: siteConfig.name,
   openGraph: {
     type: "website",
