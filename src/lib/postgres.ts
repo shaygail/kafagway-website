@@ -2,17 +2,71 @@
  * Same connection names as the patient schedule.
  * Vercel’s Supabase integration sets POSTGRES_URL to the transaction pooler.
  * The direct db host is IPv6-only, so the pooler is the one this site can reach.
+ * A second saved URL is tried when the first one is refused.
  */
 
+const URL_KEYS = [
+  "POSTGRES_URL",
+  "POSTGRES_PRISMA_URL",
+  "POSTGRES_URL_NON_POOLING",
+  "DATABASE_URL",
+  "DATABASE_URL_UNPOOLED",
+] as const;
+
+function isSupabasePooler(url: string): boolean {
+  return /pooler\.supabase\.(?:com|co)/i.test(url);
+}
+
 export function readPooledUrl(env: NodeJS.ProcessEnv = process.env): string {
-  const database = (env.DATABASE_URL || "").trim();
-  const postgres = (env.POSTGRES_URL || "").trim();
-  const pooler = /pooler\.supabase\.(?:com|co)/i;
-  const supabase = /supabase\.(?:com|co)/i;
-  if (pooler.test(postgres) && database !== "" && !pooler.test(database) && supabase.test(database)) {
-    return postgres;
+  return connectionCandidates(env)[0] ?? "";
+}
+
+/** Pooler URLs first, then a URL built from the separate host and user, then any direct URL. */
+export function connectionCandidates(env: NodeJS.ProcessEnv = process.env): string[] {
+  const raw = URL_KEYS.map((key) => (env[key] || "").trim()).filter((url) => url.length > 0);
+  const ordered = [...raw.filter(isSupabasePooler), ...raw.filter((url) => !isSupabasePooler(url))];
+  const urls: string[] = [];
+  const add = (url: string) => {
+    const trimmed = url.trim();
+    if (trimmed && !urls.includes(trimmed)) urls.push(trimmed);
+  };
+  for (const url of ordered) add(url);
+  for (const url of ordered) {
+    const fixed = poolerUsername(url, env);
+    if (fixed) add(fixed);
   }
-  return database || postgres;
+  const built = fromParts(env);
+  if (built) add(built);
+  return urls;
+}
+
+/**
+ * The pooler rejects user "postgres". The project user looks like postgres.<ref>
+ * and is stored separately by the hosting integration.
+ */
+function poolerUsername(url: string, env: NodeJS.ProcessEnv): string | null {
+  if (!isSupabasePooler(url)) return null;
+  const preferred = (env.POSTGRES_USER || "").trim();
+  if (!preferred.startsWith("postgres.")) return null;
+  try {
+    const parsed = new URL(url);
+    if (decodeURIComponent(parsed.username) !== "postgres") return null;
+    parsed.username = preferred;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function fromParts(env: NodeJS.ProcessEnv): string {
+  const user = (env.POSTGRES_USER || "").trim();
+  const password = env.POSTGRES_PASSWORD ?? "";
+  const host = (env.POSTGRES_HOST || "").trim();
+  const database = (env.POSTGRES_DATABASE || "postgres").trim() || "postgres";
+  if (!user || !password.trim() || !host) return "";
+  const pooler = isSupabasePooler(host);
+  const port = (env.POSTGRES_PORT || "").trim() || (pooler ? "6543" : "5432");
+  return `postgresql://${encodeURIComponent(user)}:${encodeURIComponent(password)}@${host}:${port}/${encodeURIComponent(database)}`;
 }
 
 export function connectionConfig(connectionString: string) {

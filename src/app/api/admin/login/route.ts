@@ -7,13 +7,10 @@ const databaseError = "The clinic database could not be opened. The public site 
 
 function databaseDetail(error: unknown): string {
   const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
-  const message = error instanceof Error ? error.message : "";
-  const cleaned = message
-    .replace(/postgres(?:ql)?:\/\/\S+/gi, "[database]")
-    .replace(/password=\S+/gi, "password=[hidden]")
-    .slice(0, 180);
-  const detail = [code, cleaned].filter((part) => part.length > 0).join(": ");
-  return detail ? `${databaseError} ${detail}` : databaseError;
+  if (code === "28P01") {
+    return "The clinic database refused the password. In the hosting project, set the database URL to the pooler connection from the same Supabase project as the patient schedule.";
+  }
+  return databaseError;
 }
 
 export async function POST(request: Request) {

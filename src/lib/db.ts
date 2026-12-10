@@ -1,7 +1,5 @@
 import pg from "pg";
-import { connectionConfig, readPooledUrl } from "@/lib/postgres";
-
-const databaseUrl = readPooledUrl();
+import { connectionCandidates, connectionConfig } from "@/lib/postgres";
 
 /** Kept in the bundle so the hosted function does not need to read a file off disk. */
 const SCHEMA = `
@@ -33,12 +31,12 @@ create index if not exists website_login_attempts_at_idx on website_login_attemp
 `;
 
 export function hasSharedDatabase(): boolean {
-  return databaseUrl !== "";
+  return connectionCandidates().length > 0;
 }
 
 /** Hosted builds have no durable disk. A temporary database there would crash the function. */
 export function hostedWithoutDatabase(): boolean {
-  return databaseUrl === "" && Boolean(process.env.VERCEL);
+  return connectionCandidates().length === 0 && Boolean(process.env.VERCEL);
 }
 
 export type Sql = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
@@ -53,9 +51,24 @@ let ready: Promise<void> | undefined;
 
 const globalForDb = globalThis as typeof globalThis & { __kafagwaySite?: Promise<LocalDatabase> };
 
-function getPool(): pg.Pool {
-  pool ??= new pg.Pool(connectionConfig(databaseUrl));
-  return pool;
+async function openPool(): Promise<pg.Pool> {
+  if (pool) return pool;
+  const urls = connectionCandidates();
+  let last: unknown;
+  for (const url of urls) {
+    const next = new pg.Pool(connectionConfig(url));
+    try {
+      await applySchema(async (statement) => {
+        await next.query(statement);
+      });
+      pool = next;
+      return next;
+    } catch (error) {
+      last = error;
+      await next.end().catch(() => undefined);
+    }
+  }
+  throw last instanceof Error ? last : new Error("The clinic database could not be opened.");
 }
 
 async function applySchema(exec: (statement: string) => Promise<void>): Promise<void> {
@@ -72,10 +85,8 @@ function ensureReady(): Promise<void> {
     if (hostedWithoutDatabase()) {
       throw new Error("The clinic database is not connected.");
     }
-    if (databaseUrl !== "") {
-      await applySchema(async (statement) => {
-        await getPool().query(statement);
-      });
+    if (connectionCandidates().length > 0) {
+      await openPool();
       return;
     }
     const db = await getLocal();
@@ -105,8 +116,8 @@ async function getLocal(): Promise<LocalDatabase> {
 
 export async function sql<T = Record<string, unknown>>(text: string, params: unknown[] = []): Promise<T[]> {
   await ensureReady();
-  if (databaseUrl !== "") {
-    const result = await getPool().query(text, params);
+  if (pool) {
+    const result = await pool.query(text, params);
     return result.rows as T[];
   }
   const db = await getLocal();
@@ -116,8 +127,8 @@ export async function sql<T = Record<string, unknown>>(text: string, params: unk
 
 export async function transaction<T>(fn: (query: Sql) => Promise<T>): Promise<T> {
   await ensureReady();
-  if (databaseUrl !== "") {
-    const client = await getPool().connect();
+  if (pool) {
+    const client = await pool.connect();
     try {
       await client.query("begin");
       const query: Sql = async (text, params = []) => (await client.query(text, params)).rows as never[];
