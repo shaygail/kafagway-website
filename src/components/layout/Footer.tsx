@@ -1,19 +1,26 @@
+"use client";
+
 import { Suspense } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
 import { SocialLinks } from "@/components/ui/SocialLinks";
-import { addressLines, clinic, footerNavigation } from "@/content/clinic";
+import { useSite } from "@/components/site/SiteProvider";
+import { footerNavigation } from "@/content/clinic";
+import { addressLines } from "@/content/site-document";
 import { CopyrightYear } from "@/components/layout/CopyrightYear";
 
 export function Footer() {
+  const pathname = usePathname();
+  const site = useSite();
+  const clinic = site.clinic;
+  if (pathname.startsWith("/admin")) return null;
   return (
     <footer className="border-t border-ink/10 bg-paper pb-[var(--booking-bar)] text-ink md:pb-0">
       <div className="shell grid gap-12 py-14 md:grid-cols-12 md:py-16">
         <div className="md:col-span-4">
           <Logo />
-          <p className="mt-6 max-w-xs text-sm leading-relaxed text-ink-soft">
-            Personalised dental care in Baguio City. Appointments are booked on the clinic schedule, or by calling the clinic.
-          </p>
+          <p className="mt-6 max-w-xs text-sm leading-relaxed text-ink-soft">{site.footerBlurb}</p>
         </div>
         <nav aria-label="Footer" className="md:col-span-3">
           <p className="eyebrow text-brown">Pages</p>
@@ -30,7 +37,7 @@ export function Footer() {
         <div className="md:col-span-5">
           <p className="eyebrow text-brown">Clinic</p>
           <address className="mt-4 space-y-1 not-italic">
-            {addressLines().map((line) => (
+            {addressLines(clinic).map((line) => (
               <span key={line} className="block">
                 {line}
               </span>
@@ -59,9 +66,14 @@ export function Footer() {
           </Suspense>{" "}
           {clinic.name}
         </p>
-        <Link href="/privacy" className="inline-flex min-h-10 items-center">
-          Privacy notice
-        </Link>
+        <span className="flex flex-wrap items-center gap-x-5">
+          <Link href="/privacy" className="inline-flex min-h-10 items-center">
+            Privacy notice
+          </Link>
+          <Link href="/admin" className="inline-flex min-h-10 items-center">
+            Clinic editor
+          </Link>
+        </span>
       </div>
     </footer>
   );

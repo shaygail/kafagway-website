@@ -8,11 +8,12 @@ import { Logo } from "@/components/ui/Logo";
 import { ArrowButton } from "@/components/ui/ArrowButton";
 import { Navigation } from "@/components/layout/Navigation";
 import { useMenu } from "@/components/layout/MenuContext";
-import { clinic } from "@/content/clinic";
+import { useSite } from "@/components/site/SiteProvider";
 import { cn } from "@/lib/cn";
 
 export function Header() {
   const pathname = usePathname();
+  const { clinic } = useSite();
   const { open, setOpen } = useMenu();
   const [scrolled, setScrolled] = useState(false);
   const [leavingHome, setLeavingHome] = useState(false);
@@ -45,6 +46,7 @@ export function Header() {
   }, [open, setOpen]);
 
   const overlay = pathname === "/" && !scrolled && !open && !leavingHome;
+  if (pathname.startsWith("/admin")) return null;
 
   return (
     <>
