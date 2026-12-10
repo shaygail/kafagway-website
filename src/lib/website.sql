@@ -1,0 +1,25 @@
+create table if not exists website_content (
+  id integer primary key,
+  document jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists website_media (
+  key text primary key,
+  content_type text not null,
+  bytes bytea not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists website_sessions (
+  token_hash text primary key,
+  expires_at timestamptz not null
+);
+
+create table if not exists website_login_attempts (
+  id bigserial primary key,
+  ip text,
+  at timestamptz not null default now()
+);
+
+create index if not exists website_login_attempts_at_idx on website_login_attempts (at);
