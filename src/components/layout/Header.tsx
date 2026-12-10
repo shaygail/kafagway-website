@@ -15,10 +15,12 @@ export function Header() {
   const pathname = usePathname();
   const { open, setOpen } = useMenu();
   const [scrolled, setScrolled] = useState(false);
+  const [leavingHome, setLeavingHome] = useState(false);
   const reduce = useReducedMotion();
 
   useEffect(() => {
     setOpen(false);
+    setLeavingHome(false);
   }, [pathname, setOpen]);
 
   useEffect(() => {
@@ -42,11 +44,16 @@ export function Header() {
     };
   }, [open, setOpen]);
 
-  const overlay = pathname === "/" && !scrolled && !open;
+  const overlay = pathname === "/" && !scrolled && !open && !leavingHome;
 
   return (
     <>
     <header
+      onClick={(event) => {
+        const link = (event.target as HTMLElement).closest("a");
+        const href = link?.getAttribute("href");
+        if (href && href !== "/" && !href.startsWith("#")) setLeavingHome(true);
+      }}
       className={cn(
         "fixed z-40",
         overlay

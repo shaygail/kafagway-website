@@ -57,7 +57,7 @@ export function ArrowButton({
     );
   }
   return (
-    <Link href={href} className={classes}>
+    <Link href={href} prefetch={href === "/book" ? true : undefined} className={classes}>
       <Inner>{children}</Inner>
     </Link>
   );
