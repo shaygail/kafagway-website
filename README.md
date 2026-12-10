@@ -26,9 +26,21 @@ Production check: `npm run build` then `npm run start`.
 
 Canonical links use `NEXT_PUBLIC_SITE_URL` (see `.env.example`). The default is `https://kafagwaydentalcenter.com`. Change it when the domain for this redesign is confirmed.
 
+## Clinic editor
+
+`/admin` changes the words, hours, services, team, questions, and photographs. It does not change colours, type, or layout.
+
+Sign in with `ADMIN_PASSWORD`. In development, when that is unset, the password is `local-clinic`. Production refuses to sign in until the password is set.
+
+Edits are stored in the same Postgres database as the patient schedule. Set `DATABASE_URL` or `POSTGRES_URL` to that project’s Supabase pooler URI (port 6543). Saving clinic hours writes the shared `clinic_hours` table, which is what removes or restores bookable times. It does not cancel visits already on the schedule, and it does not invent appointment slots. Turning off online booking only pauses the form on this website.
+
+Without that database connection, production will not keep a save. The public pages fall back to the files in `src/content` if the database cannot be read.
+
+Photographs are stored in that database and served from `/media`. JPEG, PNG, or WebP, up to 6 MB. Replacing a photograph hides the “Photograph to follow” label. The logo is a separate upload.
+
 ## Update the words
 
-Edit the typed files. Layout components read them; they do not hard-code clinic facts.
+The files below are the fallback when the database has no saved copy. The editor is the place to change them once the database is connected.
 
 | File | What it holds |
 | --- | --- |
