@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
-import { hasSharedDatabase, sql } from "@/lib/db";
+import { hasSharedDatabase, hostedWithoutDatabase, sql } from "@/lib/db";
 
 const COOKIE = "kdc_admin";
 const SESSION_DAYS = 14;
@@ -67,19 +67,28 @@ export function sessionCookie(token: string) {
 }
 
 export async function hasSession(): Promise<boolean> {
-  const token = (await cookies()).get(COOKIE)?.value ?? "";
-  if (!/^[a-f0-9]{64}$/.test(token)) return false;
-  const rows = await sql<{ ok: number | string }>(
-    "select 1 as ok from website_sessions where token_hash = $1 and expires_at > now()",
-    [hashToken(token)],
-  );
-  return Boolean(rows[0]);
+  try {
+    const token = (await cookies()).get(COOKIE)?.value ?? "";
+    if (!/^[a-f0-9]{64}$/.test(token)) return false;
+    if (hostedWithoutDatabase()) return false;
+    const rows = await sql<{ ok: number | string }>(
+      "select 1 as ok from website_sessions where token_hash = $1 and expires_at > now()",
+      [hashToken(token)],
+    );
+    return Boolean(rows[0]);
+  } catch {
+    return false;
+  }
 }
 
 export async function clearSession(): Promise<void> {
-  const token = (await cookies()).get(COOKIE)?.value ?? "";
-  if (/^[a-f0-9]{64}$/.test(token)) {
-    await sql("delete from website_sessions where token_hash = $1", [hashToken(token)]);
+  try {
+    const token = (await cookies()).get(COOKIE)?.value ?? "";
+    if (/^[a-f0-9]{64}$/.test(token)) {
+      await sql("delete from website_sessions where token_hash = $1", [hashToken(token)]);
+    }
+  } catch {
+    // The cookie is cleared by the route even when the session row cannot be removed.
   }
 }
 

@@ -1,35 +1,65 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
-import { PGlite } from "@electric-sql/pglite";
 import pg from "pg";
 import { connectionConfig, readPooledUrl } from "@/lib/postgres";
 
 const databaseUrl = readPooledUrl();
 
+/** Kept in the bundle so the hosted function does not need to read a file off disk. */
+const SCHEMA = `
+create table if not exists website_content (
+  id integer primary key,
+  document jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists website_media (
+  key text primary key,
+  content_type text not null,
+  bytes bytea not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists website_sessions (
+  token_hash text primary key,
+  expires_at timestamptz not null
+);
+
+create table if not exists website_login_attempts (
+  id bigserial primary key,
+  ip text,
+  at timestamptz not null default now()
+);
+
+create index if not exists website_login_attempts_at_idx on website_login_attempts (at);
+`;
+
 export function hasSharedDatabase(): boolean {
   return databaseUrl !== "";
 }
 
+/** Hosted builds have no durable disk. A temporary database there would crash the function. */
+export function hostedWithoutDatabase(): boolean {
+  return databaseUrl === "" && Boolean(process.env.VERCEL);
+}
+
 export type Sql = <T = Record<string, unknown>>(text: string, params?: unknown[]) => Promise<T[]>;
+
+type LocalDatabase = {
+  exec(query: string): Promise<unknown>;
+  query<T>(query: string, params?: unknown[]): Promise<{ rows: T[] }>;
+};
 
 let pool: pg.Pool | undefined;
 let ready: Promise<void> | undefined;
 
-const globalForDb = globalThis as typeof globalThis & { __kafagwaySite?: Promise<PGlite> };
+const globalForDb = globalThis as typeof globalThis & { __kafagwaySite?: Promise<LocalDatabase> };
 
 function getPool(): pg.Pool {
   pool ??= new pg.Pool(connectionConfig(databaseUrl));
   return pool;
 }
 
-async function schemaSql(): Promise<string> {
-  return readFile(path.join(process.cwd(), "src/lib/website.sql"), "utf8");
-}
-
-async function applySchema(exec: (sql: string) => Promise<void>): Promise<void> {
-  const file = await schemaSql();
-  const statements = file
-    .split(";")
+async function applySchema(exec: (statement: string) => Promise<void>): Promise<void> {
+  const statements = SCHEMA.split(";")
     .map((part) => part.trim())
     .filter((part) => part.length > 0);
   for (const statement of statements) {
@@ -39,6 +69,9 @@ async function applySchema(exec: (sql: string) => Promise<void>): Promise<void> 
 
 function ensureReady(): Promise<void> {
   ready ??= (async () => {
+    if (hostedWithoutDatabase()) {
+      throw new Error("The clinic database is not connected.");
+    }
     if (databaseUrl !== "") {
       await applySchema(async (statement) => {
         await getPool().query(statement);
@@ -56,8 +89,14 @@ function ensureReady(): Promise<void> {
   return ready;
 }
 
-function getLocal(): Promise<PGlite> {
-  globalForDb.__kafagwaySite ??= Promise.resolve(new PGlite()).catch((error: unknown) => {
+async function getLocal(): Promise<LocalDatabase> {
+  if (hostedWithoutDatabase()) {
+    throw new Error("The clinic database is not connected.");
+  }
+  globalForDb.__kafagwaySite ??= (async () => {
+    const { PGlite } = await import("@electric-sql/pglite");
+    return new PGlite();
+  })().catch((error: unknown) => {
     globalForDb.__kafagwaySite = undefined;
     throw error;
   });
