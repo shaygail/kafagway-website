@@ -63,7 +63,7 @@ export function Login({
           </p>
         ) : null}
         <label className="mt-6 block text-sm">
-          <span className="text-brown">Password</span>
+          <span className="text-brown">Editor password</span>
           <input
             type="password"
             name="password"

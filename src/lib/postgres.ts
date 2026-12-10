@@ -13,6 +13,9 @@ const URL_KEYS = [
   "DATABASE_URL_UNPOOLED",
 ] as const;
 
+/** Project ref from the clinic Supabase URL. The pooler user is postgres.<ref>, not postgres. */
+const CLINIC_PROJECT_REF = "ajpbgmeppcncqjgmdmtz";
+
 function isSupabasePooler(url: string): boolean {
   return /pooler\.supabase\.(?:com|co)/i.test(url);
 }
@@ -23,39 +26,60 @@ export function readPooledUrl(env: NodeJS.ProcessEnv = process.env): string {
 
 /** Pooler URLs first, then a URL built from the separate host and user, then any direct URL. */
 export function connectionCandidates(env: NodeJS.ProcessEnv = process.env): string[] {
-  const raw = URL_KEYS.map((key) => (env[key] || "").trim()).filter((url) => url.length > 0);
-  const ordered = [...raw.filter(isSupabasePooler), ...raw.filter((url) => !isSupabasePooler(url))];
+  const raw = URL_KEYS.map((key) => (env[key] || "").trim()).filter(isPostgresUrl);
+  const refs = projectRefs(env);
   const urls: string[] = [];
   const add = (url: string) => {
     const trimmed = url.trim();
-    if (trimmed && !urls.includes(trimmed)) urls.push(trimmed);
+    if (trimmed && isPostgresUrl(trimmed) && !urls.includes(trimmed)) urls.push(trimmed);
   };
-  for (const url of ordered) add(url);
-  for (const url of ordered) {
-    const fixed = poolerUsername(url, env);
-    if (fixed) add(fixed);
-  }
+  const repaired = raw.filter(isSupabasePooler).flatMap((url) => repairedPoolerUrls(url, refs));
+  for (const url of repaired) add(url);
+  for (const url of raw.filter(isSupabasePooler)) add(url);
   const built = fromParts(env);
   if (built) add(built);
+  for (const url of raw.filter((url) => !isSupabasePooler(url))) add(url);
   return urls;
 }
 
-/**
- * The pooler rejects user "postgres". The project user looks like postgres.<ref>
- * and is stored separately by the hosting integration.
- */
-function poolerUsername(url: string, env: NodeJS.ProcessEnv): string | null {
-  if (!isSupabasePooler(url)) return null;
-  const preferred = (env.POSTGRES_USER || "").trim();
-  if (!preferred.startsWith("postgres.")) return null;
-  try {
-    const parsed = new URL(url);
-    if (decodeURIComponent(parsed.username) !== "postgres") return null;
-    parsed.username = preferred;
-    return parsed.toString();
-  } catch {
-    return null;
+function isPostgresUrl(url: string): boolean {
+  return /^postgres(?:ql)?:\/\//i.test(url);
+}
+
+function projectRefs(env: NodeJS.ProcessEnv): string[] {
+  const refs = new Set<string>([CLINIC_PROJECT_REF]);
+  const user = (env.POSTGRES_USER || "").trim();
+  if (user.startsWith("postgres.")) refs.add(user.slice("postgres.".length));
+  for (const value of Object.values(env)) {
+    if (typeof value !== "string") continue;
+    for (const match of value.matchAll(/https?:\/\/([a-z0-9]{20})\.supabase\.(?:com|co)/g)) refs.add(match[1]);
+    for (const match of value.matchAll(/db\.([a-z0-9]{20})\.supabase\.(?:com|co)/g)) refs.add(match[1]);
+    for (const match of value.matchAll(/postgres\.([a-z0-9]{20})/g)) refs.add(match[1]);
   }
+  return [...refs].filter((ref) => /^[a-z0-9]{20}$/.test(ref));
+}
+
+/** The pooler rejects user "postgres". It expects postgres.<project ref>, on port 6543 or 5432. */
+function repairedPoolerUrls(url: string, refs: string[]): string[] {
+  if (!isSupabasePooler(url)) return [];
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return [];
+  }
+  if (decodeURIComponent(parsed.username) !== "postgres") return [];
+  const ports = parsed.port === "5432" ? ["5432", "6543"] : ["6543", "5432"];
+  const urls: string[] = [];
+  for (const ref of refs) {
+    for (const port of ports) {
+      const next = new URL(parsed.toString());
+      next.username = `postgres.${ref}`;
+      next.port = port;
+      urls.push(next.toString());
+    }
+  }
+  return urls;
 }
 
 function fromParts(env: NodeJS.ProcessEnv): string {
