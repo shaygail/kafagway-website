@@ -1,0 +1,882 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  DAY_NAMES,
+  PHOTO_KEYS,
+  PHOTO_LABELS,
+  type PhotoKey,
+  type Piece,
+  type SiteDocument,
+} from "@/content/site-document";
+
+const sections = [
+  ["clinic", "Clinic"],
+  ["hours", "Hours"],
+  ["booking", "Booking"],
+  ["services", "Services"],
+  ["photos", "Photographs"],
+  ["home", "Home"],
+  ["about", "About"],
+  ["contact", "Contact"],
+  ["other", "Privacy and search"],
+] as const;
+
+type Section = (typeof sections)[number][0];
+
+function nid(prefix: string) {
+  return `${prefix}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function move<T>(list: T[], index: number, direction: -1 | 1): T[] {
+  const next = index + direction;
+  if (next < 0 || next >= list.length) return list;
+  const copy = list.slice();
+  const [item] = copy.splice(index, 1);
+  copy.splice(next, 0, item);
+  return copy;
+}
+
+function Field({
+  label,
+  value,
+  onChange,
+  area = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  area?: boolean;
+}) {
+  const className = "mt-1 w-full border border-ink/15 bg-paper px-3 py-2 text-base outline-none focus-visible:border-ink";
+  return (
+    <label className="block text-sm">
+      <span className="text-brown">{label}</span>
+      {area ? (
+        <textarea className={`${className} min-h-28`} value={value} onChange={(event) => onChange(event.target.value)} />
+      ) : (
+        <input className={`${className} h-11`} value={value} onChange={(event) => onChange(event.target.value)} />
+      )}
+    </label>
+  );
+}
+
+function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <label className="flex min-h-11 items-center gap-3 text-sm">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+function RowActions({
+  index,
+  length,
+  hidden,
+  onMove,
+  onHide,
+  onRemove,
+}: {
+  index: number;
+  length: number;
+  hidden: boolean;
+  onMove: (direction: -1 | 1) => void;
+  onHide: (hidden: boolean) => void;
+  onRemove?: () => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className="h-10 border border-ink/15 px-3 text-sm" disabled={index === 0} onClick={() => onMove(-1)}>
+        Up
+      </button>
+      <button type="button" className="h-10 border border-ink/15 px-3 text-sm" disabled={index === length - 1} onClick={() => onMove(1)}>
+        Down
+      </button>
+      <button type="button" className="h-10 border border-ink/15 px-3 text-sm" onClick={() => onHide(!hidden)}>
+        {hidden ? "Show" : "Hide"}
+      </button>
+      {onRemove ? (
+        <button type="button" className="h-10 border border-ink/15 px-3 text-sm" onClick={onRemove}>
+          Remove
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function PhotoControl({
+  frame,
+  label,
+  alt,
+  uploaded,
+  onAlt,
+  onDone,
+  showAlt = true,
+}: {
+  frame: string;
+  label: string;
+  alt: string;
+  uploaded: boolean;
+  onAlt: (value: string) => void;
+  onDone: (frame: string, uploaded: boolean) => void;
+  showAlt?: boolean;
+}) {
+  const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  async function upload(file: File | null) {
+    if (!file) return;
+    setPending(true);
+    setMessage(null);
+    const body = new FormData();
+    body.set("key", frame);
+    body.set("file", file);
+    const response = await fetch("/api/admin/media", { method: "POST", body });
+    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    setPending(false);
+    if (!response.ok) {
+      setMessage(payload.error ?? "Could not save the photograph.");
+      return;
+    }
+    onDone(frame, true);
+    setMessage("Photograph saved.");
+  }
+
+  async function remove() {
+    setPending(true);
+    setMessage(null);
+    const response = await fetch(`/api/admin/media?key=${encodeURIComponent(frame)}`, { method: "DELETE" });
+    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    setPending(false);
+    if (!response.ok) {
+      setMessage(payload.error ?? "Could not remove the photograph.");
+      return;
+    }
+    onDone(frame, false);
+    setMessage("The frame is a placeholder again.");
+  }
+
+  return (
+    <fieldset className="space-y-3 border border-ink/10 p-4">
+      <legend className="px-1 text-sm font-medium">{label}</legend>
+      {uploaded ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={`/media/${frame}?t=${frame}`} alt="" className="h-36 w-full object-cover" />
+      ) : (
+        <p className="text-sm text-brown">Photograph to follow</p>
+      )}
+      {showAlt ? <Field label="Description for someone who cannot see the photograph" value={alt} onChange={onAlt} /> : null}
+      <label className="block text-sm">
+        <span className="text-brown">Replace</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          className="mt-1 block w-full text-sm"
+          disabled={pending}
+          onChange={(event) => {
+            const file = event.target.files?.[0] ?? null;
+            void upload(file);
+            event.target.value = "";
+          }}
+        />
+      </label>
+      {uploaded ? (
+        <button type="button" className="h-10 border border-ink/15 px-3 text-sm" disabled={pending} onClick={() => void remove()}>
+          Use the placeholder again
+        </button>
+      ) : null}
+      {message ? <p className="text-sm text-brown">{message}</p> : null}
+    </fieldset>
+  );
+}
+
+export function Editor({
+  initial,
+  hoursShared,
+  photos,
+  durable,
+}: {
+  initial: SiteDocument;
+  hoursShared: boolean;
+  photos: string[];
+  durable: boolean;
+}) {
+  const router = useRouter();
+  const [doc, setDoc] = useState(initial);
+  const [section, setSection] = useState<Section>("clinic");
+  const [uploaded, setUploaded] = useState(() => new Set(photos));
+  const [updateHoursFaq, setUpdateHoursFaq] = useState(true);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  function patch(next: Partial<SiteDocument>) {
+    setDoc((current) => ({ ...current, ...next }));
+  }
+
+  async function save() {
+    setPending(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const response = await fetch("/api/admin/content", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ document: doc, updateHoursFaq }),
+      });
+      const body = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) {
+        setError(body.error ?? "Could not save.");
+        return;
+      }
+      setMessage("Saved. The public pages will show this on the next visit.");
+    } catch {
+      setError("Could not reach the editor.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function logout() {
+    await fetch("/api/admin/logout", { method: "POST" });
+    router.refresh();
+  }
+
+  const clinic = doc.clinic;
+
+  return (
+    <div className="shell py-8 pb-28">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow text-brown">Clinic editor</p>
+          <h1 className="mt-2 font-display text-4xl tracking-[-0.04em]">What the site says</h1>
+        </div>
+        <button type="button" className="h-11 border border-ink/15 px-4 text-sm" onClick={() => void logout()}>
+          Sign out
+        </button>
+      </div>
+      <p className="mt-4 max-w-2xl text-sm leading-relaxed text-brown">
+        Colours, type, and layout stay as they are. Appointment times still come from the patient schedule. Closing a day
+        here removes those slots. It does not cancel a visit that is already booked, and it does not create new ones.
+      </p>
+      {!durable ? (
+        <p className="mt-4 border border-red/40 bg-red/5 p-4 text-sm text-red">
+          This server is not connected to the clinic database. A save would not last. Use the same database connection as
+          the patient schedule.
+        </p>
+      ) : null}
+      {hoursShared ? (
+        <p className="mt-4 border border-ink/10 bg-neutral/50 p-4 text-sm text-brown">
+          Hours are shared with the patient schedule. Saving them changes which times patients can book.
+        </p>
+      ) : (
+        <p className="mt-4 border border-ink/10 bg-neutral/50 p-4 text-sm text-brown">
+          Hours on this copy are for the website only. Once this site uses the patient schedule’s database, saving hours
+          will open and close those times there too.
+        </p>
+      )}
+
+      <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
+        {sections.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={section === id}
+            onClick={() => setSection(id)}
+            className={`h-11 shrink-0 px-4 text-sm ${section === id ? "bg-ink text-paper" : "border border-ink/15"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-6 space-y-6">
+        {section === "clinic" ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Clinic name" value={clinic.name} onChange={(name) => patch({ clinic: { ...clinic, name } })} />
+            <Field label="Phone, as people should read it" value={clinic.phoneDisplay} onChange={(phoneDisplay) => patch({ clinic: { ...clinic, phoneDisplay } })} />
+            <Field label="Phone link, with country code" value={clinic.phoneTel} onChange={(phoneTel) => patch({ clinic: { ...clinic, phoneTel } })} />
+            <Field label="Email" value={clinic.email} onChange={(email) => patch({ clinic: { ...clinic, email } })} />
+            <Field label="Address line 1" value={clinic.line1} onChange={(line1) => patch({ clinic: { ...clinic, line1 } })} />
+            <Field label="Address line 2" value={clinic.line2} onChange={(line2) => patch({ clinic: { ...clinic, line2 } })} />
+            <Field label="City" value={clinic.city} onChange={(city) => patch({ clinic: { ...clinic, city } })} />
+            <Field label="Region" value={clinic.region} onChange={(region) => patch({ clinic: { ...clinic, region } })} />
+            <Field label="Postal code" value={clinic.postalCode} onChange={(postalCode) => patch({ clinic: { ...clinic, postalCode } })} />
+            <Field label="Country" value={clinic.country} onChange={(country) => patch({ clinic: { ...clinic, country } })} />
+            <Field label="Map link" value={clinic.mapUrl} onChange={(mapUrl) => patch({ clinic: { ...clinic, mapUrl } })} />
+            <Field label="Map pin latitude" value={String(clinic.latitude)} onChange={(value) => patch({ clinic: { ...clinic, latitude: Number(value) } })} />
+            <Field label="Map pin longitude" value={String(clinic.longitude)} onChange={(value) => patch({ clinic: { ...clinic, longitude: Number(value) } })} />
+            <div className="sm:col-span-2">
+              <Field label="Parking and step-free access" value={clinic.parkingNote} onChange={(parkingNote) => patch({ clinic: { ...clinic, parkingNote } })} area />
+            </div>
+            <Field label="Facebook link" value={clinic.facebookUrl} onChange={(facebookUrl) => patch({ clinic: { ...clinic, facebookUrl } })} />
+            <Check label="Show Facebook" checked={clinic.facebookVisible} onChange={(facebookVisible) => patch({ clinic: { ...clinic, facebookVisible } })} />
+            <Field label="Instagram link" value={clinic.instagramUrl} onChange={(instagramUrl) => patch({ clinic: { ...clinic, instagramUrl } })} />
+            <Check label="Show Instagram" checked={clinic.instagramVisible} onChange={(instagramVisible) => patch({ clinic: { ...clinic, instagramVisible } })} />
+          </div>
+        ) : null}
+
+        {section === "hours" ? (
+          <div className="space-y-4">
+            {doc.hours.map((day, index) => (
+              <div key={day.weekday} className="grid items-end gap-3 border border-ink/10 p-4 sm:grid-cols-[8rem_1fr_1fr_auto]">
+                <p className="text-sm font-medium">{DAY_NAMES[day.weekday]}</p>
+                <Field
+                  label="Opens"
+                  value={day.opens}
+                  onChange={(opens) => {
+                    const hours = doc.hours.slice();
+                    hours[index] = { ...day, opens };
+                    patch({ hours });
+                  }}
+                />
+                <Field
+                  label="Closes"
+                  value={day.closes}
+                  onChange={(closes) => {
+                    const hours = doc.hours.slice();
+                    hours[index] = { ...day, closes };
+                    patch({ hours });
+                  }}
+                />
+                <Check
+                  label="Closed"
+                  checked={day.closed}
+                  onChange={(closed) => {
+                    const hours = doc.hours.slice();
+                    hours[index] = { ...day, closed };
+                    patch({ hours });
+                  }}
+                />
+              </div>
+            ))}
+            <Field label="Note under the hours" value={doc.hoursNote} onChange={(hoursNote) => patch({ hoursNote })} area />
+            <Check
+              label="Also update the opening-hours question on the contact page"
+              checked={updateHoursFaq}
+              onChange={setUpdateHoursFaq}
+            />
+          </div>
+        ) : null}
+
+        {section === "booking" ? (
+          <div className="space-y-4">
+            <Check label="Accept online booking on this website" checked={doc.bookingOpen} onChange={(bookingOpen) => patch({ bookingOpen })} />
+            <p className="text-sm text-brown">
+              Turning this off asks people to call. It does not by itself close times inside the patient schedule. Closing a
+              day in Hours does.
+            </p>
+            <Field label="Line above the time picker" value={doc.bookingLede} onChange={(bookingLede) => patch({ bookingLede })} area />
+            <p className="text-sm text-brown">The schedule only books 30-minute visits. This line can say that. It does not change the length of a visit.</p>
+            <Field label="Heading when booking is off" value={doc.bookingClosedTitle} onChange={(bookingClosedTitle) => patch({ bookingClosedTitle })} />
+            <Field label="Message when booking is off" value={doc.bookingClosedBody} onChange={(bookingClosedBody) => patch({ bookingClosedBody })} area />
+            <div className="space-y-4">
+              {doc.reasons.map((reason, index) => (
+                <div key={reason.id} className="space-y-3 border border-ink/10 p-4">
+                  <p className="text-sm font-medium">{reason.id}</p>
+                  <Field
+                    label="Name on the website"
+                    value={reason.title}
+                    onChange={(title) => {
+                      const reasons = doc.reasons.slice();
+                      reasons[index] = { ...reason, title };
+                      patch({ reasons });
+                    }}
+                  />
+                  <Field
+                    label="Short line"
+                    value={reason.detail}
+                    onChange={(detail) => {
+                      const reasons = doc.reasons.slice();
+                      reasons[index] = { ...reason, detail };
+                      patch({ reasons });
+                    }}
+                  />
+                  <Check
+                    label="Hide this reason"
+                    checked={reason.hidden}
+                    onChange={(hidden) => {
+                      const reasons = doc.reasons.slice();
+                      reasons[index] = { ...reason, hidden };
+                      patch({ reasons });
+                    }}
+                  />
+                </div>
+              ))}
+            </div>
+            <p className="text-sm text-brown">
+              These are the only visit types the patient schedule accepts. A new type has to be added there before patients
+              can book it.
+            </p>
+          </div>
+        ) : null}
+
+        {section === "services" ? (
+          <div className="space-y-4">
+            <Field label="Eyebrow" value={doc.servicesPage.eyebrow} onChange={(eyebrow) => patch({ servicesPage: { ...doc.servicesPage, eyebrow } })} />
+            <Field label="Heading" value={doc.servicesPage.headline} onChange={(headline) => patch({ servicesPage: { ...doc.servicesPage, headline } })} />
+            <Field label="Introduction" value={doc.servicesPage.lede} onChange={(lede) => patch({ servicesPage: { ...doc.servicesPage, lede } })} area />
+            <Field label="Availability note" value={doc.servicesPage.note} onChange={(note) => patch({ servicesPage: { ...doc.servicesPage, note } })} area />
+            <Field label="Enquiry button" value={doc.servicesPage.enquire} onChange={(enquire) => patch({ servicesPage: { ...doc.servicesPage, enquire } })} />
+            <Field label="Booking button" value={doc.servicesPage.book} onChange={(book) => patch({ servicesPage: { ...doc.servicesPage, book } })} />
+            {doc.services.map((service, index) => (
+              <div key={service.id} className={`space-y-3 border border-ink/10 p-4 ${service.hidden ? "opacity-60" : ""}`}>
+                <Field
+                  label="Title"
+                  value={service.title}
+                  onChange={(title) => {
+                    const services = doc.services.slice();
+                    services[index] = { ...service, title };
+                    patch({ services });
+                  }}
+                />
+                <Field
+                  label="Summary"
+                  value={service.summary}
+                  onChange={(summary) => {
+                    const services = doc.services.slice();
+                    services[index] = { ...service, summary };
+                    patch({ services });
+                  }}
+                />
+                <Field
+                  label="Description, one paragraph per line"
+                  value={service.body.join("\n\n")}
+                  onChange={(value) => {
+                    const services = doc.services.slice();
+                    services[index] = { ...service, body: value.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean) };
+                    patch({ services });
+                  }}
+                  area
+                />
+                <label className="block text-sm">
+                  <span className="text-brown">Photograph</span>
+                  <select
+                    className="mt-1 h-11 w-full border border-ink/15 bg-paper px-3"
+                    value={service.image}
+                    onChange={(event) => {
+                      const services = doc.services.slice();
+                      services[index] = { ...service, image: event.target.value as PhotoKey };
+                      patch({ services });
+                    }}
+                  >
+                    {PHOTO_KEYS.map((key) => (
+                      <option key={key} value={key}>
+                        {PHOTO_LABELS[key]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <RowActions
+                  index={index}
+                  length={doc.services.length}
+                  hidden={service.hidden}
+                  onMove={(direction) => patch({ services: move(doc.services, index, direction) })}
+                  onHide={(hidden) => {
+                    const services = doc.services.slice();
+                    services[index] = { ...service, hidden };
+                    patch({ services });
+                  }}
+                  onRemove={() => patch({ services: doc.services.filter((_, item) => item !== index) })}
+                />
+              </div>
+            ))}
+            <button
+              type="button"
+              className="h-11 border border-ink/15 px-4 text-sm"
+              onClick={() =>
+                patch({
+                  services: [
+                    ...doc.services,
+                    { id: nid("service"), title: "New treatment", summary: "", body: ["Describe the treatment."], image: "serviceGeneral", hidden: false },
+                  ],
+                })
+              }
+            >
+              Add a service
+            </button>
+          </div>
+        ) : null}
+
+        {section === "photos" ? (
+          <div className="space-y-4">
+            <p className="text-sm text-brown">The logo is separate so a treatment photograph is not used in its place by mistake.</p>
+            <PhotoControl
+              frame="logo"
+              label="Logo"
+              alt={doc.alts.logo ?? ""}
+              uploaded={uploaded.has("logo")}
+              onAlt={(logo) => patch({ alts: { ...doc.alts, logo } })}
+              onDone={(frame, present) => {
+                setUploaded((current) => {
+                  const next = new Set(current);
+                  if (present) next.add(frame);
+                  else next.delete(frame);
+                  return next;
+                });
+              }}
+            />
+            {PHOTO_KEYS.map((key) => (
+              <PhotoControl
+                key={key}
+                frame={key}
+                label={PHOTO_LABELS[key]}
+                alt={doc.alts[key] ?? ""}
+                uploaded={uploaded.has(key)}
+                onAlt={(value) => patch({ alts: { ...doc.alts, [key]: value } })}
+                onDone={(frame, present) => {
+                  setUploaded((current) => {
+                    const next = new Set(current);
+                    if (present) next.add(frame);
+                    else next.delete(frame);
+                    return next;
+                  });
+                }}
+              />
+            ))}
+          </div>
+        ) : null}
+
+        {section === "home" ? (
+          <div className="space-y-4">
+            <Field label="Eyebrow" value={doc.home.hero.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, eyebrow } } })} />
+            <Field label="Headline" value={doc.home.hero.headline} onChange={(headline) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, headline } } })} />
+            <Field label="Supporting line" value={doc.home.hero.supporting} onChange={(supporting) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, supporting } } })} area />
+            <Field label="Smaller line under the buttons" value={doc.home.hero.originalHeadline} onChange={(originalHeadline) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, originalHeadline } } })} />
+            <Field label="First button" value={doc.home.hero.primaryCta} onChange={(primaryCta) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, primaryCta } } })} />
+            <Field label="Second button" value={doc.home.hero.secondaryCta} onChange={(secondaryCta) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, secondaryCta } } })} />
+            <Field label="Introduction eyebrow" value={doc.home.introduction.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, introduction: { ...doc.home.introduction, eyebrow } } })} />
+            <Field label="Introduction headline" value={doc.home.introduction.headline} onChange={(headline) => patch({ home: { ...doc.home, introduction: { ...doc.home.introduction, headline } } })} />
+            <Field label="Introduction" value={doc.home.introduction.body} onChange={(body) => patch({ home: { ...doc.home, introduction: { ...doc.home.introduction, body } } })} area />
+            <Field label="Services eyebrow" value={doc.home.services.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, services: { ...doc.home.services, eyebrow } } })} />
+            <Field label="Services headline" value={doc.home.services.headline} onChange={(headline) => patch({ home: { ...doc.home, services: { ...doc.home.services, headline } } })} />
+            <Field label="Services introduction" value={doc.home.services.intro} onChange={(intro) => patch({ home: { ...doc.home, services: { ...doc.home.services, intro } } })} area />
+            <Field label="Why eyebrow" value={doc.home.why.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, why: { ...doc.home.why, eyebrow } } })} />
+            <Field label="Why headline" value={doc.home.why.headline} onChange={(headline) => patch({ home: { ...doc.home, why: { ...doc.home.why, headline } } })} />
+            <Pieces
+              items={doc.home.why.pillars}
+              onChange={(pillars) => patch({ home: { ...doc.home, why: { ...doc.home.why, pillars } } })}
+              addLabel="Add a point"
+            />
+            <Field label="Visit steps eyebrow" value={doc.home.journey.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, eyebrow } } })} />
+            <Field label="Visit steps headline" value={doc.home.journey.headline} onChange={(headline) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, headline } } })} />
+            <Field label="Visit steps note" value={doc.home.journey.note} onChange={(note) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, note } } })} area />
+            <Pieces
+              items={doc.home.journey.steps}
+              onChange={(steps) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, steps } } })}
+              addLabel="Add a step"
+            />
+            <Field label="Closing eyebrow" value={doc.home.closing.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, eyebrow } } })} />
+            <Field label="Closing headline" value={doc.home.closing.headline} onChange={(headline) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, headline } } })} />
+            <Field label="Closing invitation" value={doc.home.closing.body} onChange={(body) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, body } } })} area />
+            <Field label="Closing button" value={doc.home.closing.cta} onChange={(cta) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, cta } } })} />
+            <Field label="Location eyebrow" value={doc.home.location.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, location: { ...doc.home.location, eyebrow } } })} />
+            <Field label="Location headline" value={doc.home.location.headline} onChange={(headline) => patch({ home: { ...doc.home, location: { ...doc.home.location, headline } } })} />
+            <Field label="Location button" value={doc.home.location.cta} onChange={(cta) => patch({ home: { ...doc.home, location: { ...doc.home.location, cta } } })} />
+            <Field label="Directions button" value={doc.home.location.directions} onChange={(directions) => patch({ home: { ...doc.home, location: { ...doc.home.location, directions } } })} />
+          </div>
+        ) : null}
+
+        {section === "about" ? (
+          <div className="space-y-4">
+            <Field label="Homepage clinic note eyebrow" value={doc.home.about.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, about: { ...doc.home.about, eyebrow } } })} />
+            <Field label="Homepage clinic note headline" value={doc.home.about.headline} onChange={(headline) => patch({ home: { ...doc.home, about: { ...doc.home.about, headline } } })} />
+            <Field label="Homepage clinic note" value={doc.home.about.body} onChange={(body) => patch({ home: { ...doc.home, about: { ...doc.home.about, body } } })} area />
+            <Field label="Homepage clinic button" value={doc.home.about.cta} onChange={(cta) => patch({ home: { ...doc.home, about: { ...doc.home.about, cta } } })} />
+            <Field label="About eyebrow" value={doc.about.eyebrow} onChange={(eyebrow) => patch({ about: { ...doc.about, eyebrow } })} />
+            <Field label="About headline" value={doc.about.headline} onChange={(headline) => patch({ about: { ...doc.about, headline } })} />
+            <Field label="About introduction" value={doc.about.lede} onChange={(lede) => patch({ about: { ...doc.about, lede } })} area />
+            <Field label="Care heading" value={doc.about.philosophyTitle} onChange={(philosophyTitle) => patch({ about: { ...doc.about, philosophyTitle } })} />
+            <Field
+              label="Care paragraphs, one per block"
+              value={doc.about.philosophy.join("\n\n")}
+              onChange={(value) =>
+                patch({
+                  about: {
+                    ...doc.about,
+                    philosophy: value.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean),
+                  },
+                })
+              }
+              area
+            />
+            <Field label="Rooms heading" value={doc.about.environmentTitle} onChange={(environmentTitle) => patch({ about: { ...doc.about, environmentTitle } })} />
+            <Field label="Rooms paragraph" value={doc.about.environmentBody} onChange={(environmentBody) => patch({ about: { ...doc.about, environmentBody } })} area />
+            {doc.gallery.map((item, index) => (
+              <div key={`${item.image}-${index}`} className="grid gap-3 border border-ink/10 p-4 sm:grid-cols-2">
+                <label className="block text-sm">
+                  <span className="text-brown">Picture</span>
+                  <select
+                    className="mt-1 h-11 w-full border border-ink/15 bg-paper px-3"
+                    value={item.image}
+                    onChange={(event) => {
+                      const gallery = doc.gallery.slice();
+                      gallery[index] = { ...item, image: event.target.value as PhotoKey };
+                      patch({ gallery });
+                    }}
+                  >
+                    {PHOTO_KEYS.map((key) => (
+                      <option key={key} value={key}>
+                        {PHOTO_LABELS[key]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Field
+                  label="Caption"
+                  value={item.caption}
+                  onChange={(caption) => {
+                    const gallery = doc.gallery.slice();
+                    gallery[index] = { ...item, caption };
+                    patch({ gallery });
+                  }}
+                />
+              </div>
+            ))}
+            <Field label="Team heading" value={doc.about.teamTitle} onChange={(teamTitle) => patch({ about: { ...doc.about, teamTitle } })} />
+            <Field label="Team introduction" value={doc.about.teamBody} onChange={(teamBody) => patch({ about: { ...doc.about, teamBody } })} area />
+            <Field label="Line when a biography is empty" value={doc.about.teamEmpty} onChange={(teamEmpty) => patch({ about: { ...doc.about, teamEmpty } })} />
+            {doc.team.map((person, index) => (
+              <div key={person.id} className={`space-y-3 border border-ink/10 p-4 ${person.hidden ? "opacity-60" : ""}`}>
+                <Field
+                  label="Name"
+                  value={person.name}
+                  onChange={(name) => {
+                    const team = doc.team.slice();
+                    team[index] = { ...person, name };
+                    patch({ team });
+                  }}
+                />
+                <Field
+                  label="Qualifications"
+                  value={person.qualifications}
+                  onChange={(qualifications) => {
+                    const team = doc.team.slice();
+                    team[index] = { ...person, qualifications };
+                    patch({ team });
+                  }}
+                />
+                <Field
+                  label="Biography"
+                  value={person.bio}
+                  onChange={(bio) => {
+                    const team = doc.team.slice();
+                    team[index] = { ...person, bio };
+                    patch({ team });
+                  }}
+                  area
+                />
+                <PhotoControl
+                  frame={`team-${person.id}`}
+                  label="Portrait"
+                  alt={person.name}
+                  showAlt={false}
+                  uploaded={uploaded.has(`team-${person.id}`)}
+                  onAlt={() => undefined}
+                  onDone={(frame, present) => {
+                    setUploaded((current) => {
+                      const next = new Set(current);
+                      if (present) next.add(frame);
+                      else next.delete(frame);
+                      return next;
+                    });
+                  }}
+                />
+                <RowActions
+                  index={index}
+                  length={doc.team.length}
+                  hidden={person.hidden}
+                  onMove={(direction) => patch({ team: move(doc.team, index, direction) })}
+                  onHide={(hidden) => {
+                    const team = doc.team.slice();
+                    team[index] = { ...person, hidden };
+                    patch({ team });
+                  }}
+                  onRemove={() => patch({ team: doc.team.filter((_, item) => item !== index) })}
+                />
+              </div>
+            ))}
+            <button
+              type="button"
+              className="h-11 border border-ink/15 px-4 text-sm"
+              onClick={() =>
+                patch({
+                  team: [...doc.team, { id: nid("person"), name: "New team member", qualifications: "", bio: "", hidden: false }],
+                })
+              }
+            >
+              Add a team member
+            </button>
+            <Field label="Closing heading" value={doc.about.ctaTitle} onChange={(ctaTitle) => patch({ about: { ...doc.about, ctaTitle } })} />
+            <Field label="Closing paragraph" value={doc.about.ctaBody} onChange={(ctaBody) => patch({ about: { ...doc.about, ctaBody } })} area />
+          </div>
+        ) : null}
+
+        {section === "contact" ? (
+          <div className="space-y-4">
+            <Field label="Eyebrow" value={doc.contact.eyebrow} onChange={(eyebrow) => patch({ contact: { ...doc.contact, eyebrow } })} />
+            <Field label="Headline" value={doc.contact.headline} onChange={(headline) => patch({ contact: { ...doc.contact, headline } })} />
+            <Field label="Introduction" value={doc.contact.lede} onChange={(lede) => patch({ contact: { ...doc.contact, lede } })} area />
+            <Field label="Enquiry heading" value={doc.contact.formTitle} onChange={(formTitle) => patch({ contact: { ...doc.contact, formTitle } })} />
+            <Field label="Enquiry note" value={doc.contact.formNote} onChange={(formNote) => patch({ contact: { ...doc.contact, formNote } })} area />
+            <Field label="Questions heading" value={doc.contact.faqTitle} onChange={(faqTitle) => patch({ contact: { ...doc.contact, faqTitle } })} />
+            {doc.faqs.map((item, index) => (
+              <div key={item.id} className={`space-y-3 border border-ink/10 p-4 ${item.hidden ? "opacity-60" : ""}`}>
+                <Field
+                  label="Question"
+                  value={item.question}
+                  onChange={(question) => {
+                    const faqs = doc.faqs.slice();
+                    faqs[index] = { ...item, question };
+                    patch({ faqs });
+                  }}
+                />
+                <Field
+                  label="Answer"
+                  value={item.answer}
+                  onChange={(answer) => {
+                    const faqs = doc.faqs.slice();
+                    faqs[index] = { ...item, answer };
+                    patch({ faqs });
+                  }}
+                  area
+                />
+                <RowActions
+                  index={index}
+                  length={doc.faqs.length}
+                  hidden={item.hidden}
+                  onMove={(direction) => patch({ faqs: move(doc.faqs, index, direction) })}
+                  onHide={(hidden) => {
+                    const faqs = doc.faqs.slice();
+                    faqs[index] = { ...item, hidden };
+                    patch({ faqs });
+                  }}
+                  onRemove={() => patch({ faqs: doc.faqs.filter((_, entry) => entry !== index) })}
+                />
+              </div>
+            ))}
+            <button
+              type="button"
+              className="h-11 border border-ink/15 px-4 text-sm"
+              onClick={() =>
+                patch({
+                  faqs: [...doc.faqs, { id: nid("question"), question: "New question", answer: "Answer.", hidden: false }],
+                })
+              }
+            >
+              Add a question
+            </button>
+          </div>
+        ) : null}
+
+        {section === "other" ? (
+          <div className="space-y-4">
+            <Field label="Footer line" value={doc.footerBlurb} onChange={(footerBlurb) => patch({ footerBlurb })} area />
+            <Field label="Privacy eyebrow" value={doc.privacy.eyebrow} onChange={(eyebrow) => patch({ privacy: { ...doc.privacy, eyebrow } })} />
+            <Field label="Privacy headline" value={doc.privacy.headline} onChange={(headline) => patch({ privacy: { ...doc.privacy, headline } })} />
+            <Field
+              label="Privacy paragraphs, one per block"
+              value={doc.privacy.paragraphs.join("\n\n")}
+              onChange={(value) =>
+                patch({
+                  privacy: {
+                    ...doc.privacy,
+                    paragraphs: value.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean),
+                  },
+                })
+              }
+              area
+            />
+            {(
+              [
+                ["home", "Home"],
+                ["services", "Services"],
+                ["about", "About"],
+                ["contact", "Contact"],
+                ["book", "Booking"],
+                ["privacy", "Privacy"],
+              ] as const
+            ).map(([key, label]) => (
+              <div key={key} className="space-y-3 border border-ink/10 p-4">
+                <p className="text-sm font-medium">{label}</p>
+                <Field
+                  label="Page title"
+                  value={doc.seo[key].title}
+                  onChange={(title) => patch({ seo: { ...doc.seo, [key]: { ...doc.seo[key], title } } })}
+                />
+                <Field
+                  label="Search description"
+                  value={doc.seo[key].description}
+                  onChange={(description) => patch({ seo: { ...doc.seo, [key]: { ...doc.seo[key], description } } })}
+                  area
+                />
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-paper/95 px-4 py-3 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-brown" role="status">
+            {error ?? message ?? "Changes are kept when you save."}
+          </p>
+          <button type="button" disabled={pending || !durable} className="h-11 bg-ink px-5 text-paper disabled:opacity-50" onClick={() => void save()}>
+            {pending ? "Saving…" : "Save"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Pieces({ items, onChange, addLabel }: { items: Piece[]; onChange: (items: Piece[]) => void; addLabel: string }) {
+  return (
+    <div className="space-y-4">
+      {items.map((item, index) => (
+        <div key={item.id} className={`space-y-3 border border-ink/10 p-4 ${item.hidden ? "opacity-60" : ""}`}>
+          <Field
+            label="Title"
+            value={item.title}
+            onChange={(title) => {
+              const next = items.slice();
+              next[index] = { ...item, title };
+              onChange(next);
+            }}
+          />
+          <Field
+            label="Text"
+            value={item.body}
+            onChange={(body) => {
+              const next = items.slice();
+              next[index] = { ...item, body };
+              onChange(next);
+            }}
+            area
+          />
+          <RowActions
+            index={index}
+            length={items.length}
+            hidden={item.hidden}
+            onMove={(direction) => onChange(move(items, index, direction))}
+            onHide={(hidden) => {
+              const next = items.slice();
+              next[index] = { ...item, hidden };
+              onChange(next);
+            }}
+            onRemove={() => onChange(items.filter((_, entry) => entry !== index))}
+          />
+        </div>
+      ))}
+      <button
+        type="button"
+        className="h-11 border border-ink/15 px-4 text-sm"
+        onClick={() => onChange([...items, { id: nid("piece"), title: "New point", body: "", hidden: false }])}
+      >
+        {addLabel}
+      </button>
+    </div>
+  );
+}
