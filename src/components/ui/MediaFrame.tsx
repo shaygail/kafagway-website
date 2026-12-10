@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { assets, type AssetKey } from "@/content/assets";
+import { useSite } from "@/components/site/SiteProvider";
+import type { AssetKey } from "@/content/assets";
 import { cn } from "@/lib/cn";
 
 function StillImage({
@@ -15,9 +16,17 @@ function StillImage({
   priority: boolean;
   sizes: string;
 }) {
-  const asset = assets[image];
+  const asset = useSite().assets[image];
   return (
-    <Image src={asset.src} alt={asset.alt} fill priority={priority} sizes={sizes} className="object-cover" />
+    <Image
+      src={asset.src}
+      alt={asset.alt}
+      fill
+      priority={priority}
+      sizes={sizes}
+      unoptimized={asset.src.startsWith("/media")}
+      className="object-cover"
+    />
   );
 }
 
@@ -112,7 +121,7 @@ export function MediaFrame({
   /** Fade and scale as the frame enters. Off for the first-screen hero, which only drifts. */
   entrance?: boolean;
 }) {
-  const asset = assets[image];
+  const asset = useSite().assets[image];
   return (
     <figure
       className={cn(

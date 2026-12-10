@@ -2,8 +2,8 @@
 
 import { useEffect, useId, useState } from "react";
 import { ArrowSubmit } from "@/components/ui/ArrowButton";
-import { BookingFrame, visitReasons } from "@/components/sections/BookingFrame";
-import { clinic } from "@/content/clinic";
+import { BookingFrame } from "@/components/sections/BookingFrame";
+import { useSite } from "@/components/site/SiteProvider";
 import { cn } from "@/lib/cn";
 import type { PublicSchedule, ScheduleDay } from "@/lib/scheduler";
 
@@ -39,12 +39,15 @@ const fieldClass =
   "h-12 w-full border border-ink/15 bg-paper px-3 text-base text-ink outline-none transition-colors placeholder:text-muted focus-visible:border-ink";
 
 export function ClinicScheduler({ initial }: { initial: PublicSchedule }) {
+  const site = useSite();
+  const clinic = site.clinic;
+  const visitReasons = site.reasons;
   const baseId = useId();
   const formId = `${baseId}-form`;
   const [days, setDays] = useState(initial.days);
   const [bookable, setBookable] = useState(initial.bookable);
   const loadError = initial.error;
-  const [reason, setReason] = useState<(typeof visitReasons)[number]["id"]>(visitReasons[0].id);
+  const [reason, setReason] = useState(visitReasons[0]?.id ?? "Consultation");
   const [date, setDate] = useState(() => firstOpenDate(initial.days));
   const [time, setTime] = useState("");
   const [firstName, setFirstName] = useState("");
@@ -147,7 +150,8 @@ export function ClinicScheduler({ initial }: { initial: PublicSchedule }) {
           <p className="text-lg">
             {formatDay(confirmation.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
             <span className="block text-brown">
-              {formatTime(confirmation.startTime)} – {formatTime(confirmation.endTime)} · {confirmation.type}
+              {formatTime(confirmation.startTime)} – {formatTime(confirmation.endTime)} ·{" "}
+              {visitReasons.find((item) => item.id === confirmation.type)?.title ?? confirmation.type}
             </span>
           </p>
           <p className="text-sm text-brown">With {confirmation.providerName}</p>

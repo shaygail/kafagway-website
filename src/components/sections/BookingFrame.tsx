@@ -1,12 +1,7 @@
-import { addressLines, clinic } from "@/content/clinic";
+"use client";
 
-export const visitReasons = [
-  { id: "Consultation", title: "Consultation", detail: "Talk through a concern" },
-  { id: "New Patient Exam", title: "New patient exam", detail: "First visit at the clinic" },
-  { id: "Prophylaxis", title: "Cleaning", detail: "Oral prophylaxis" },
-  { id: "Follow-up", title: "Follow-up", detail: "After a recent visit" },
-  { id: "Recall", title: "Recall", detail: "Routine check" },
-] as const;
+import { useSite } from "@/components/site/SiteProvider";
+import { addressLines } from "@/content/site-document";
 
 export function BookingFrame({
   children,
@@ -15,17 +10,19 @@ export function BookingFrame({
   children: React.ReactNode;
   summary: React.ReactNode;
 }) {
+  const site = useSite();
+  const clinic = site.clinic;
+  const paused = !site.booking.open;
   return (
     <div className="bg-paper">
       <div className="shell grid items-start gap-12 py-10 lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-16 lg:py-14">
         <div>
           <p className="eyebrow text-brown">Booking</p>
           <h1 className="mt-3 max-w-[12ch] text-[2.5rem] leading-[0.95] font-normal tracking-[-0.05em] sm:text-5xl">
-            Book a visit
+            {paused ? site.booking.closedTitle : "Book a visit"}
           </h1>
           <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-soft">
-            Choose a reason and an open time. The visit is saved on the clinic schedule straight away. Times are
-            Philippine time, and each visit is 30 minutes.
+            {paused ? site.booking.closedBody : site.booking.lede}
           </p>
           <div className="mt-10">{children}</div>
         </div>
@@ -34,7 +31,7 @@ export function BookingFrame({
           <div className="mt-3 text-sm leading-relaxed">{summary}</div>
           <div className="mt-6 space-y-3 border-t border-ink/10 pt-6 text-sm">
             <p className="font-medium">{clinic.name}</p>
-            <p className="text-brown">{addressLines().join(", ")}</p>
+            <p className="text-brown">{addressLines(clinic).join(", ")}</p>
             <p>
               <a href={`tel:${clinic.phone.tel}`} className="font-medium">
                 {clinic.phone.display}
@@ -58,16 +55,18 @@ export function BookingFrame({
                 Open the scheduler in a new tab
               </a>
             </p>
-            <p>
-              <a
-                href={clinic.facebook.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-brown underline decoration-ink/20 underline-offset-4"
-              >
-                Message the clinic on Facebook
-              </a>
-            </p>
+            {clinic.facebook.visible ? (
+              <p>
+                <a
+                  href={clinic.facebook.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-brown underline decoration-ink/20 underline-offset-4"
+                >
+                  Message the clinic on Facebook
+                </a>
+              </p>
+            ) : null}
           </div>
         </aside>
       </div>
@@ -76,13 +75,14 @@ export function BookingFrame({
 }
 
 export function BookingPlaceholder() {
+  const reasons = useSite().reasons;
   return (
     <BookingFrame summary={<p className="text-ink">Choose a day and a time.</p>}>
       <div className="space-y-10" aria-busy="true" aria-live="polite">
         <section className="space-y-3">
           <h2 className="text-xs font-semibold tracking-[0.16em] text-brown uppercase">1 · Reason</h2>
           <div className="grid gap-2 sm:grid-cols-2">
-            {visitReasons.map((item, index) => (
+            {reasons.map((item, index) => (
               <div
                 key={item.id}
                 className={`border px-4 py-4 ${index === 0 ? "border-ink bg-ink text-paper" : "border-ink/15 bg-paper"}`}
