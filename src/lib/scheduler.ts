@@ -7,6 +7,14 @@ export function schedulerApiUrl(search = ""): URL {
   return new URL(`/api/book${search}`, new URL(page).origin);
 }
 
+export type ScheduleDay = { date: string; closed: boolean; slots: string[] };
+
+export type PublicSchedule = {
+  days: ScheduleDay[];
+  bookable: boolean;
+  error: string | null;
+};
+
 export function visitorIp(request: Request): string | null {
   const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const real = request.headers.get("x-real-ip")?.trim();

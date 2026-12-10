@@ -2,18 +2,10 @@
 
 import { useEffect, useId, useState } from "react";
 import { ArrowSubmit } from "@/components/ui/ArrowButton";
-import { addressLines, clinic } from "@/content/clinic";
-
-/** The same visit reasons the clinic scheduler accepts. The id is what gets saved. */
-const REASONS = [
-  { id: "Consultation", title: "Consultation", detail: "Talk through a concern" },
-  { id: "New Patient Exam", title: "New patient exam", detail: "First visit at the clinic" },
-  { id: "Prophylaxis", title: "Cleaning", detail: "Oral prophylaxis" },
-  { id: "Follow-up", title: "Follow-up", detail: "After a recent visit" },
-  { id: "Recall", title: "Recall", detail: "Routine check" },
-] as const;
-
-type BookingDay = { date: string; closed: boolean; slots: string[] };
+import { BookingFrame, visitReasons } from "@/components/sections/BookingFrame";
+import { clinic } from "@/content/clinic";
+import { cn } from "@/lib/cn";
+import type { PublicSchedule, ScheduleDay } from "@/lib/scheduler";
 
 type Confirmation = {
   reference: string;
@@ -39,16 +31,21 @@ function formatDay(iso: string, options: Intl.DateTimeFormatOptions) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options }).format(date);
 }
 
-const fieldClass =
-  "w-full rounded-lg border border-ink/30 bg-transparent px-2.5 font-sans text-sm text-ink outline-none placeholder:text-brown focus-visible:border-red focus-visible:ring-3 focus-visible:ring-red/40";
+function firstOpenDate(days: ScheduleDay[]) {
+  return days.find((day) => !day.closed && day.slots.length > 0)?.date ?? "";
+}
 
-export function ClinicScheduler() {
+const fieldClass =
+  "h-12 w-full border border-ink/15 bg-paper px-3 text-base text-ink outline-none transition-colors placeholder:text-muted focus-visible:border-ink";
+
+export function ClinicScheduler({ initial }: { initial: PublicSchedule }) {
   const baseId = useId();
-  const [days, setDays] = useState<BookingDay[] | null>(null);
-  const [bookable, setBookable] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [reason, setReason] = useState<(typeof REASONS)[number]["id"]>(REASONS[0].id);
-  const [date, setDate] = useState("");
+  const formId = `${baseId}-form`;
+  const [days, setDays] = useState(initial.days);
+  const [bookable, setBookable] = useState(initial.bookable);
+  const loadError = initial.error;
+  const [reason, setReason] = useState<(typeof visitReasons)[number]["id"]>(visitReasons[0].id);
+  const [date, setDate] = useState(() => firstOpenDate(initial.days));
   const [time, setTime] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -64,30 +61,25 @@ export function ClinicScheduler() {
     const controller = new AbortController();
     fetch("/api/book", { signal: controller.signal, cache: "no-store" })
       .then(async (response) => {
-        const body = (await response.json()) as { days?: BookingDay[]; bookable?: boolean; error?: string };
-        if (!response.ok) throw new Error(body.error ?? "Could not read open times.");
-        if (controller.signal.aborted) return;
+        const body = (await response.json()) as { days?: ScheduleDay[]; bookable?: boolean };
+        if (!response.ok || controller.signal.aborted || !body.days) return;
+        setDays(body.days);
         setBookable(body.bookable !== false);
-        const nextDays = body.days ?? [];
-        setDays(nextDays);
-        const firstOpen = nextDays.find((day) => !day.closed && day.slots.length > 0);
-        if (firstOpen) setDate(firstOpen.date);
+        setDate((current) => (body.days?.some((day) => day.date === current) ? current : firstOpenDate(body.days ?? [])));
       })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setLoadError(error instanceof Error ? error.message : "Could not read open times.");
-        setDays([]);
-      });
+      .catch(() => undefined);
     return () => controller.abort();
   }, []);
 
-  const selected = days?.find((day) => day.date === date);
+  const selected = days.find((day) => day.date === date);
+  const reasonLabel = visitReasons.find((item) => item.id === reason)?.title ?? reason;
 
   async function refreshDays(from: string) {
     const response = await fetch(`/api/book?from=${from}`, { cache: "no-store" });
-    const next = (await response.json().catch(() => ({}))) as { days?: BookingDay[] };
+    const next = (await response.json().catch(() => ({}))) as { days?: ScheduleDay[]; bookable?: boolean };
     if (next.days) {
       setDays(next.days);
+      setBookable(next.bookable !== false);
       setTime("");
     }
   }
@@ -126,267 +118,246 @@ export function ClinicScheduler() {
     }
   }
 
+  const summary = confirmation ? (
+    <p>
+      <span className="block text-base font-medium">{confirmation.patientName}</span>
+      <span className="mt-1 block text-brown">
+        {formatDay(confirmation.date, { weekday: "long", day: "numeric", month: "long" })}
+        <br />
+        {formatTime(confirmation.startTime)} – {formatTime(confirmation.endTime)}
+      </span>
+    </p>
+  ) : (
+    <p>
+      <span className="block text-base font-medium">{reasonLabel}</span>
+      <span className="mt-1 block text-brown">
+        {date ? formatDay(date, { weekday: "long", day: "numeric", month: "long" }) : "Choose a day"}
+        <br />
+        {time ? formatTime(time) : "Choose a time"}
+      </span>
+    </p>
+  );
+
   return (
-    <div id="scheduler" className="bg-neutral/40">
-      <div className="mx-auto grid max-w-5xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_18rem] lg:py-12">
-        <section>
-          {confirmation ? (
-            <div className="space-y-4">
-              <p className="text-sm font-medium text-red">You are booked</p>
-              <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">{confirmation.patientName}</h1>
-              <p className="text-lg">
-                {formatDay(confirmation.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-                <span className="block text-brown">
-                  {formatTime(confirmation.startTime)} – {formatTime(confirmation.endTime)} · {confirmation.type}
-                </span>
-              </p>
-              <p className="text-sm text-brown">With {confirmation.providerName}</p>
-              <p className="text-sm">
-                Reference <span className="font-medium">{confirmation.reference}</span>
-              </p>
-              <p className="max-w-xl text-sm text-brown">
-                This visit is on the clinic schedule. Please arrive a few minutes early. If you need to change it, call{" "}
-                {clinic.phone.display}.
-              </p>
+    <BookingFrame summary={summary}>
+      {confirmation ? (
+        <div className="space-y-4">
+          <p className="text-sm font-medium text-red">You are booked</p>
+          <p className="text-3xl tracking-[-0.04em]">{confirmation.patientName}</p>
+          <p className="text-lg">
+            {formatDay(confirmation.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            <span className="block text-brown">
+              {formatTime(confirmation.startTime)} – {formatTime(confirmation.endTime)} · {confirmation.type}
+            </span>
+          </p>
+          <p className="text-sm text-brown">With {confirmation.providerName}</p>
+          <p className="text-sm">
+            Reference <span className="font-medium">{confirmation.reference}</span>
+          </p>
+          <p className="max-w-xl text-sm text-brown">
+            This visit is on the clinic schedule. Please arrive a few minutes early. If you need to change it, call{" "}
+            {clinic.phone.display}.
+          </p>
+        </div>
+      ) : (
+        <form id={formId} onSubmit={submit} className="space-y-10">
+          <fieldset className="space-y-3">
+            <legend className="text-xs font-semibold tracking-[0.16em] text-brown uppercase">1 · Reason</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {visitReasons.map((item) => {
+                const pressed = reason === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={pressed}
+                    onClick={() => setReason(item.id)}
+                    className={cn(
+                      "border px-4 py-4 text-left transition-colors",
+                      pressed ? "border-ink bg-ink text-paper" : "border-ink/15 bg-paper hover:border-ink/40",
+                    )}
+                  >
+                    <span className="block text-sm font-medium">{item.title}</span>
+                    <span className={cn("block text-xs", pressed ? "text-paper/70" : "text-brown")}>{item.detail}</span>
+                  </button>
+                );
+              })}
             </div>
-          ) : (
-            <form onSubmit={submit} className="space-y-8">
-              <div>
-                <h1 className="text-3xl font-medium tracking-tight sm:text-4xl">Book a visit</h1>
-                <p className="mt-2 max-w-xl text-sm text-brown">
-                  Choose a reason and an open time. The visit is saved on the clinic schedule straight away. Times are
-                  Philippine time.
+          </fieldset>
+
+          <div className="space-y-3">
+            <h2 className="text-xs font-semibold tracking-[0.16em] text-brown uppercase">2 · Day</h2>
+            {loadError && (
+              <p role="alert" className="text-sm text-red">
+                {loadError}
+              </p>
+            )}
+            {!loadError && !bookable && (
+              <p className="text-sm text-brown">
+                Online times are not open yet. Call {clinic.phone.display} and the clinic will find you a visit.
+              </p>
+            )}
+            {bookable && days.length > 0 && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {days.map((day) => {
+                  const open = !day.closed && day.slots.length > 0;
+                  const selectedDay = day.date === date;
+                  return (
+                    <button
+                      key={day.date}
+                      type="button"
+                      disabled={!open}
+                      aria-pressed={selectedDay}
+                      onClick={() => {
+                        setDate(day.date);
+                        setTime("");
+                      }}
+                      className={cn(
+                        "h-[4.5rem] w-20 shrink-0 border text-center",
+                        selectedDay
+                          ? "border-ink bg-ink text-paper"
+                          : open
+                            ? "border-ink/15 bg-paper hover:border-ink/40"
+                            : "cursor-not-allowed border-ink/10 bg-neutral/60 text-muted",
+                      )}
+                    >
+                      <span className="block text-[0.7rem] tracking-wide uppercase">
+                        {formatDay(day.date, { weekday: "short" })}
+                      </span>
+                      <span className="mt-0.5 block text-sm font-medium">
+                        {formatDay(day.date, { day: "numeric", month: "short" })}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {selected && (
+            <div className="space-y-3">
+              <h2 className="text-xs font-semibold tracking-[0.16em] text-brown uppercase">3 · Time</h2>
+              {selected.closed || selected.slots.length === 0 ? (
+                <p className="text-sm text-brown">
+                  {selected.closed ? "The clinic is closed that day." : "Those times are taken. Try another day."}
                 </p>
-              </div>
-
-              <fieldset className="space-y-3">
-                <legend className="text-sm font-medium">What are you coming in for?</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {REASONS.map((item) => {
-                    const pressed = reason === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={pressed}
-                        onClick={() => setReason(item.id)}
-                        className={`rounded-lg border px-3 py-3 text-left ${
-                          pressed ? "border-ink bg-paper" : "border-ink/15 bg-paper/60 hover:bg-paper"
-                        }`}
-                      >
-                        <span className="block text-sm font-medium">{item.title}</span>
-                        <span className="block text-xs text-brown">{item.detail}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-
-              <div className="space-y-3">
-                <h2 className="text-sm font-medium">Date</h2>
-                {days === null && <p className="text-sm text-brown">Checking the schedule…</p>}
-                {loadError && (
-                  <p role="alert" className="text-sm text-red">
-                    {loadError}
-                  </p>
-                )}
-                {days !== null && !bookable && (
-                  <p className="text-sm text-brown">
-                    Online times are not open yet. Call {clinic.phone.display} and the clinic will find you a visit.
-                  </p>
-                )}
-                {days !== null && bookable && (
-                  <div className="flex gap-2 overflow-x-auto pb-1">
-                    {days.map((day) => {
-                      const open = !day.closed && day.slots.length > 0;
-                      const selectedDay = day.date === date;
-                      return (
-                        <button
-                          key={day.date}
-                          type="button"
-                          disabled={!open}
-                          aria-pressed={selectedDay}
-                          onClick={() => {
-                            setDate(day.date);
-                            setTime("");
-                          }}
-                          className={`min-w-20 shrink-0 rounded-lg border px-3 py-2 text-center ${
-                            selectedDay
-                              ? "border-ink bg-ink text-paper"
-                              : open
-                                ? "border-ink/15 bg-paper hover:bg-neutral"
-                                : "cursor-not-allowed border-ink/10 bg-neutral/50 text-brown"
-                          }`}
-                        >
-                          <span className="block text-xs">{formatDay(day.date, { weekday: "short" })}</span>
-                          <span className="block text-sm font-medium">
-                            {formatDay(day.date, { day: "numeric", month: "short" })}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {selected && (
-                <div className="space-y-3">
-                  <h2 className="text-sm font-medium">Time</h2>
-                  {selected.closed || selected.slots.length === 0 ? (
-                    <p className="text-sm text-brown">
-                      {selected.closed ? "The clinic is closed that day." : "Those times are taken. Try another day."}
-                    </p>
-                  ) : (
-                    <div className="flex flex-wrap gap-2">
-                      {selected.slots.map((slot) => (
-                        <button
-                          key={slot}
-                          type="button"
-                          aria-pressed={time === slot}
-                          onClick={() => setTime(slot)}
-                          className={`rounded-full border px-3 py-2 text-sm ${
-                            time === slot ? "border-ink bg-ink text-paper" : "border-ink/15 bg-paper hover:bg-neutral"
-                          }`}
-                        >
-                          {formatTime(slot)}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {selected.slots.map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      aria-pressed={time === slot}
+                      onClick={() => setTime(slot)}
+                      className={cn(
+                        "h-11 min-w-[5.75rem] rounded-full border px-3 text-sm",
+                        time === slot
+                          ? "border-ink bg-ink text-paper"
+                          : "border-ink/15 bg-paper hover:border-ink/40",
+                      )}
+                    >
+                      {formatTime(slot)}
+                    </button>
+                  ))}
                 </div>
               )}
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium" htmlFor={`${baseId}-first`}>
-                    First name
-                  </label>
-                  <input
-                    id={`${baseId}-first`}
-                    autoComplete="given-name"
-                    required
-                    value={firstName}
-                    onChange={(event) => setFirstName(event.target.value)}
-                    className={`${fieldClass} h-8`}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium" htmlFor={`${baseId}-last`}>
-                    Last name
-                  </label>
-                  <input
-                    id={`${baseId}-last`}
-                    autoComplete="family-name"
-                    required
-                    value={lastName}
-                    onChange={(event) => setLastName(event.target.value)}
-                    className={`${fieldClass} h-8`}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium" htmlFor={`${baseId}-phone`}>
-                    Mobile number
-                  </label>
-                  <input
-                    id={`${baseId}-phone`}
-                    type="tel"
-                    autoComplete="tel"
-                    required
-                    placeholder="09XX XXX XXXX"
-                    value={phone}
-                    onChange={(event) => setPhone(event.target.value)}
-                    className={`${fieldClass} h-8`}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label className="text-sm font-medium" htmlFor={`${baseId}-email`}>
-                    Email, if you have one
-                  </label>
-                  <input
-                    id={`${baseId}-email`}
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    className={`${fieldClass} h-8`}
-                  />
-                </div>
-                <div className="space-y-2 sm:col-span-2">
-                  <label className="text-sm font-medium" htmlFor={`${baseId}-note`}>
-                    Anything we should know?
-                  </label>
-                  <textarea
-                    id={`${baseId}-note`}
-                    maxLength={300}
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                    placeholder="Pain, a preferred dentist, or a question"
-                    className={`${fieldClass} min-h-16 py-2`}
-                  />
-                </div>
-                <div className="hidden" aria-hidden="true">
-                  <label htmlFor={`${baseId}-company`}>Company</label>
-                  <input
-                    id={`${baseId}-company`}
-                    tabIndex={-1}
-                    autoComplete="off"
-                    value={company}
-                    onChange={(event) => setCompany(event.target.value)}
-                  />
-                </div>
-              </div>
-
-              {formError && (
-                <p role="alert" className="rounded-md bg-red/10 px-3 py-2 text-sm text-red">
-                  {formError}
-                </p>
-              )}
-
-              <ArrowSubmit disabled={saving || !bookable || !date || !time}>
-                {saving ? "Saving…" : "Confirm visit"}
-              </ArrowSubmit>
-            </form>
+            </div>
           )}
-        </section>
 
-        <aside className="h-fit space-y-4 rounded-xl border border-ink/15 bg-paper p-5 text-sm">
-          <p className="font-medium">{clinic.name}</p>
-          <p className="text-brown">{addressLines().join(", ")}</p>
-          <p>
-            <a href={`tel:${clinic.phone.tel}`} className="font-medium">
-              {clinic.phone.display}
-            </a>
-            <br />
-            <a href={`mailto:${clinic.email}`} className="text-brown">
-              {clinic.email}
-            </a>
-          </p>
-          <p className="text-brown">
-            {clinic.hours.entries.map((entry) => `${entry.label}, ${entry.hours}`).join(". ")}.
-          </p>
-          <p className="text-brown">Each online visit is 30 minutes. To change or cancel, call the clinic.</p>
-          <p>
-            <a
-              href={clinic.schedulerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brown underline underline-offset-4"
-            >
-              Open the scheduler in a new tab
-            </a>
-          </p>
-          <p>
-            <a
-              href={clinic.facebook.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-brown underline underline-offset-4"
-            >
-              Message the clinic on Facebook
-            </a>
-          </p>
-        </aside>
-      </div>
-    </div>
+          <div className="space-y-4">
+            <h2 className="text-xs font-semibold tracking-[0.16em] text-brown uppercase">4 · Your details</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor={`${baseId}-first`}>
+                  First name
+                </label>
+                <input
+                  id={`${baseId}-first`}
+                  autoComplete="given-name"
+                  required
+                  value={firstName}
+                  onChange={(event) => setFirstName(event.target.value)}
+                  className={fieldClass}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor={`${baseId}-last`}>
+                  Last name
+                </label>
+                <input
+                  id={`${baseId}-last`}
+                  autoComplete="family-name"
+                  required
+                  value={lastName}
+                  onChange={(event) => setLastName(event.target.value)}
+                  className={fieldClass}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor={`${baseId}-phone`}>
+                  Mobile number
+                </label>
+                <input
+                  id={`${baseId}-phone`}
+                  type="tel"
+                  autoComplete="tel"
+                  required
+                  placeholder="09XX XXX XXXX"
+                  value={phone}
+                  onChange={(event) => setPhone(event.target.value)}
+                  className={fieldClass}
+                />
+              </div>
+              <div className="space-y-2">
+                <label className="text-sm font-medium" htmlFor={`${baseId}-email`}>
+                  Email, if you have one
+                </label>
+                <input
+                  id={`${baseId}-email`}
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className={fieldClass}
+                />
+              </div>
+              <div className="space-y-2 sm:col-span-2">
+                <label className="text-sm font-medium" htmlFor={`${baseId}-note`}>
+                  Anything we should know?
+                </label>
+                <textarea
+                  id={`${baseId}-note`}
+                  maxLength={300}
+                  value={note}
+                  onChange={(event) => setNote(event.target.value)}
+                  placeholder="Pain, a preferred dentist, or a question"
+                  className={`${fieldClass} h-auto min-h-24 py-3`}
+                />
+              </div>
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor={`${baseId}-company`}>Company</label>
+                <input
+                  id={`${baseId}-company`}
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={company}
+                  onChange={(event) => setCompany(event.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {formError && (
+            <p role="alert" className="border border-red/30 bg-red/10 px-3 py-2 text-sm text-red">
+              {formError}
+            </p>
+          )}
+
+          <ArrowSubmit disabled={saving || !bookable || !date || !time}>
+            {saving ? "Saving…" : "Confirm visit"}
+          </ArrowSubmit>
+        </form>
+      )}
+    </BookingFrame>
   );
 }
