@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { hasSession, passwordConfigured, savesWillLast } from "@/lib/admin";
+import { hasSharedDatabase } from "@/lib/db";
 import { loadEditor } from "@/lib/site-store";
 import { Editor } from "@/app/admin/editor";
 import { Login } from "@/app/admin/login";
@@ -7,7 +8,13 @@ import { Login } from "@/app/admin/login";
 export async function EditorGate() {
   await connection();
   if (!(await hasSession())) {
-    return <Login configured={passwordConfigured()} development={process.env.NODE_ENV !== "production"} />;
+    return (
+      <Login
+        configured={passwordConfigured()}
+        development={process.env.NODE_ENV !== "production"}
+        database={hasSharedDatabase()}
+      />
+    );
   }
   let data: Awaited<ReturnType<typeof loadEditor>> | null = null;
   try {

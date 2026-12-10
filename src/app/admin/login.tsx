@@ -3,7 +3,15 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-export function Login({ configured, development }: { configured: boolean; development: boolean }) {
+export function Login({
+  configured,
+  development,
+  database = true,
+}: {
+  configured: boolean;
+  development: boolean;
+  database?: boolean;
+}) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +55,12 @@ export function Login({ configured, development }: { configured: boolean; develo
         ) : null}
         {!configured && !development ? (
           <p className="mt-3 text-sm text-red">Set a clinic password on the server before signing in.</p>
+        ) : null}
+        {!database && !development ? (
+          <p className="mt-3 text-sm text-red">
+            The clinic database is not connected on this host. Add the same database URL the patient schedule uses
+            before signing in. The public pages stay on their published copy.
+          </p>
         ) : null}
         <label className="mt-6 block text-sm">
           <span className="text-brown">Password</span>

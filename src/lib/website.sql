@@ -1,3 +1,4 @@
+-- Same statements as SCHEMA in src/lib/db.ts. The app applies that copy so hosting does not read this file.
 create table if not exists website_content (
   id integer primary key,
   document jsonb not null,
