@@ -1,4 +1,7 @@
+import { Suspense } from "react";
+import { BookingPlaceholder } from "@/components/sections/BookingFrame";
 import { ClinicScheduler } from "@/components/sections/ClinicScheduler";
+import { loadPublicSchedule } from "@/lib/public-schedule";
 import { createMetadata } from "@/lib/metadata";
 
 export const metadata = createMetadata({
@@ -9,5 +12,14 @@ export const metadata = createMetadata({
 });
 
 export default function BookingPage() {
-  return <ClinicScheduler />;
+  return (
+    <Suspense fallback={<BookingPlaceholder />}>
+      <ScheduledVisit />
+    </Suspense>
+  );
+}
+
+async function ScheduledVisit() {
+  const schedule = await loadPublicSchedule();
+  return <ClinicScheduler initial={schedule} />;
 }

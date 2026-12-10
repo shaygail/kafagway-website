@@ -20,7 +20,7 @@ export function Footer() {
           <ul className="mt-4 space-y-2">
             {footerNavigation.map((item) => (
               <li key={item.href}>
-                <Link href={item.href} className="inline-flex min-h-10 items-center">
+                <Link href={item.href} prefetch={item.href === "/book" ? true : undefined} className="inline-flex min-h-10 items-center">
                   {item.label}
                 </Link>
               </li>

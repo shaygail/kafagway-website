@@ -35,7 +35,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${GeistSans.variable} h-full antialiased`}>
+    <html lang="en" data-scroll-behavior="smooth" className={`${GeistSans.variable} h-full antialiased`}>
       <body className={`${GeistSans.className} min-h-full bg-paper text-ink`}>
         <MenuProvider>
           <ScrollProgress />
