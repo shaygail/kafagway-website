@@ -51,11 +51,37 @@ let ready: Promise<void> | undefined;
 
 const globalForDb = globalThis as typeof globalThis & { __kafagwaySite?: Promise<LocalDatabase> };
 
+function connectionTarget(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const user = decodeURIComponent(parsed.username || "unknown");
+    return `${user}@${parsed.hostname}:${parsed.port || "5432"}`;
+  } catch {
+    return "invalid connection";
+  }
+}
+
+function placeholderPassword(url: string): boolean {
+  try {
+    const password = decodeURIComponent(new URL(url).password);
+    return password.trim() === "" || /\[(YOUR-DATABASE-PASSWORD|password)\]/i.test(password);
+  } catch {
+    return false;
+  }
+}
+
 async function openPool(): Promise<pg.Pool> {
   if (pool) return pool;
   const urls = connectionCandidates();
+  const usable = urls.filter((url) => !placeholderPassword(url));
+  if (usable.length === 0) {
+    const error = new Error("placeholder");
+    (error as { code?: string }).code = "PLACEHOLDER";
+    throw error;
+  }
   let last: unknown;
-  for (const url of urls) {
+  const refused: string[] = [];
+  for (const url of usable) {
     const next = new pg.Pool(connectionConfig(url));
     try {
       await applySchema(async (statement) => {
@@ -65,8 +91,15 @@ async function openPool(): Promise<pg.Pool> {
       return next;
     } catch (error) {
       last = error;
+      const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+      if (code === "28P01") refused.push(connectionTarget(url));
       await next.end().catch(() => undefined);
     }
+  }
+  if (refused.length > 0) {
+    const error = new Error(refused.join(", "));
+    (error as { code?: string }).code = "28P01";
+    throw error;
   }
   throw last instanceof Error ? last : new Error("The clinic database could not be opened.");
 }

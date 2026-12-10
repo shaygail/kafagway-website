@@ -32,7 +32,7 @@ Canonical links use `NEXT_PUBLIC_SITE_URL` (see `.env.example`). The default is 
 
 Sign in with `ADMIN_PASSWORD`. In development, when that is unset, the password is `local-clinic`. Production refuses to sign in until the password is set.
 
-Edits are stored in the same Postgres database as the patient schedule. Set `DATABASE_URL` or `POSTGRES_URL` to that project’s Supabase pooler URI (port 6543). Saving clinic hours writes the shared `clinic_hours` table, which is what removes or restores bookable times. It does not cancel visits already on the schedule, and it does not invent appointment slots. Turning off online booking only pauses the form on this website.
+Edits are stored in the same Postgres database as the patient schedule. Set `DATABASE_URL` or `POSTGRES_URL` to that project’s Supabase pooler URI (port 6543), then redeploy. A saved variable does not reach the running site until the next deploy. Saving clinic hours writes the shared `clinic_hours` table, which is what removes or restores bookable times. It does not cancel visits already on the schedule, and it does not invent appointment slots. Turning off online booking only pauses the form on this website.
 
 Without that database connection, production will not keep a save, and the hosted editor will not start a temporary database. `/admin` still opens and explains that the connection is missing. The public pages fall back to the files in `src/content` if the database cannot be read.
 

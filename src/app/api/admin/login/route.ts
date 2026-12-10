@@ -7,8 +7,12 @@ const databaseError = "The clinic database could not be opened. The public site 
 
 function databaseDetail(error: unknown): string {
   const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+  if (code === "PLACEHOLDER") {
+    return "POSTGRES_URL still contains [YOUR-DATABASE-PASSWORD]. Copy POSTGRES_URL from the patient-schedule project, paste it over this project’s value, and redeploy.";
+  }
   if (code === "28P01") {
-    return "The database connection saved on the host was refused. In Supabase, open Connect and copy the URI that starts with postgresql:// and uses port 6543. Put that in the hosting project as POSTGRES_URL. The https://….supabase.co address is not that value, and it is separate from the editor password in this box.";
+    const where = error instanceof Error && error.message ? ` (${error.message})` : "";
+    return `The database refused the saved connection${where}. Copy POSTGRES_URL from the patient-schedule project, paste it over this project’s POSTGRES_URL, and redeploy. That is separate from the editor password.`;
   }
   return databaseError;
 }
