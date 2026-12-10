@@ -1,6 +1,9 @@
-import { clinic } from "@/content/clinic";
+"use client";
+
+import { useSite } from "@/components/site/SiteProvider";
 
 export function Hours({ tone = "ink" }: { tone?: "ink" | "paper" }) {
+  const clinic = useSite().clinic;
   const muted = tone === "paper" ? "text-paper-soft" : "text-brown";
   return (
     <div>

@@ -1,10 +1,13 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { assets } from "@/content/assets";
-import { clinic } from "@/content/clinic";
+import { useSite } from "@/components/site/SiteProvider";
 import { cn } from "@/lib/cn";
 
 export function Logo({ inverse = false }: { inverse?: boolean }) {
+  const { clinic, assets } = useSite();
+  const logo = assets.logo;
   return (
     <Link
       href="/"
@@ -12,10 +15,11 @@ export function Logo({ inverse = false }: { inverse?: boolean }) {
       className={cn("inline-flex items-center gap-3", inverse ? "text-paper" : "text-ink")}
     >
       <Image
-        src={assets.logo.src}
+        src={logo.src}
         alt=""
-        width={assets.logo.width}
-        height={assets.logo.height}
+        width={logo.width}
+        height={logo.height}
+        unoptimized={logo.src.startsWith("/media")}
         className="h-12 w-12"
       />
       <span className="leading-none">

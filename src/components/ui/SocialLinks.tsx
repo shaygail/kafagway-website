@@ -1,4 +1,6 @@
-import { clinic } from "@/content/clinic";
+"use client";
+
+import { useSite } from "@/components/site/SiteProvider";
 
 function FacebookIcon() {
   return (
@@ -19,20 +21,25 @@ function InstagramIcon() {
 }
 
 export function SocialLinks({ tone = "ink" }: { tone?: "ink" | "paper" }) {
+  const { facebook, instagram } = useSite().clinic;
   const className =
     tone === "paper"
       ? "inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 text-paper"
       : "inline-flex h-11 w-11 items-center justify-center rounded-full border border-ink/20 text-ink";
   return (
     <div className="flex gap-3">
-      <a href={clinic.facebook.url} className={className} target="_blank" rel="noopener noreferrer">
-        <FacebookIcon />
-        <span className="sr-only">Facebook (opens in a new tab)</span>
-      </a>
-      <a href={clinic.instagram.url} className={className} target="_blank" rel="noopener noreferrer">
-        <InstagramIcon />
-        <span className="sr-only">Instagram (opens in a new tab)</span>
-      </a>
+      {facebook.visible ? (
+        <a href={facebook.url} className={className} target="_blank" rel="noopener noreferrer">
+          <FacebookIcon />
+          <span className="sr-only">Facebook (opens in a new tab)</span>
+        </a>
+      ) : null}
+      {instagram.visible ? (
+        <a href={instagram.url} className={className} target="_blank" rel="noopener noreferrer">
+          <InstagramIcon />
+          <span className="sr-only">Instagram (opens in a new tab)</span>
+        </a>
+      ) : null}
     </div>
   );
 }

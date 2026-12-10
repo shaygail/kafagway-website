@@ -2,13 +2,15 @@
 
 import { useId, useState } from "react";
 import { ArrowSubmit } from "@/components/ui/ArrowButton";
-import { clinic } from "@/content/clinic";
-import { contactCopy } from "@/content/copy";
+import { useSite } from "@/components/site/SiteProvider";
 import { enquiryMessages, type FieldErrors } from "@/lib/enquiry";
 
 type Status = "idle" | "submitting" | "sent" | "not_configured" | "delivery_failed";
 
 export function EnquiryForm() {
+  const site = useSite();
+  const clinic = site.clinic;
+  const contactCopy = site.contact;
   const baseId = useId();
   const [status, setStatus] = useState<Status>("idle");
   const [errors, setErrors] = useState<FieldErrors>({});
