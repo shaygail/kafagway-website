@@ -6,14 +6,16 @@ import { ArrowUpRight } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { MediaFrame } from "@/components/ui/MediaFrame";
 import { Reveal, Rule } from "@/components/ui/Reveal";
-import { homeCopy } from "@/content/copy";
-import { services } from "@/content/services";
+import { useSite } from "@/components/site/SiteProvider";
 
 export function ServicesPreview() {
-  const copy = homeCopy.services;
+  const site = useSite();
+  const copy = site.home.services;
+  const services = site.services;
   const reduce = useReducedMotion();
-  const [activeId, setActiveId] = useState(services[0].id);
+  const [activeId, setActiveId] = useState(services[0]?.id ?? "");
   const active = services.find((service) => service.id === activeId) ?? services[0];
+  if (!active) return null;
 
   return (
     <section className="bg-neutral py-[clamp(4.5rem,11vw,9rem)]" aria-labelledby="services-heading">

@@ -2,11 +2,13 @@ import { ArrowButton } from "@/components/ui/ArrowButton";
 import { Hours } from "@/components/ui/Hours";
 import { MediaFrame } from "@/components/ui/MediaFrame";
 import { Reveal } from "@/components/ui/Reveal";
-import { addressLines, clinic } from "@/content/clinic";
-import { homeCopy } from "@/content/copy";
+import { addressLines } from "@/content/site-document";
+import { getSite } from "@/lib/site";
 
-export function LocationBand() {
-  const copy = homeCopy.location;
+export async function LocationBand() {
+  const site = await getSite();
+  const clinic = site.clinic;
+  const copy = site.home.location;
   return (
     <section className="bg-neutral py-[clamp(4.5rem,11vw,9rem)]" aria-labelledby="location-heading">
       <div className="shell grid items-center gap-12 lg:grid-cols-2">
@@ -16,7 +18,7 @@ export function LocationBand() {
             {copy.headline}
           </h2>
           <address className="mt-8 space-y-1 text-lg not-italic">
-            {addressLines().map((line) => (
+            {addressLines(clinic).map((line) => (
               <span key={line} className="block">
                 {line}
               </span>

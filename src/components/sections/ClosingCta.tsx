@@ -1,9 +1,9 @@
 import { ArrowButton } from "@/components/ui/ArrowButton";
 import { Reveal } from "@/components/ui/Reveal";
-import { homeCopy } from "@/content/copy";
+import { getSite } from "@/lib/site";
 
-export function ClosingCta() {
-  const copy = homeCopy.closing;
+export async function ClosingCta() {
+  const copy = (await getSite()).home.closing;
   return (
     <section className="bg-ink py-[clamp(5rem,12vw,10rem)] text-paper" aria-labelledby="closing-heading">
       <div className="shell">

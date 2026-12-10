@@ -1,9 +1,9 @@
 import { MediaFrame } from "@/components/ui/MediaFrame";
 import { Reveal, Rule } from "@/components/ui/Reveal";
-import { homeCopy } from "@/content/copy";
+import { getSite } from "@/lib/site";
 
-export function Journey() {
-  const copy = homeCopy.journey;
+export async function Journey() {
+  const copy = (await getSite()).home.journey;
   return (
     <section className="bg-paper py-[clamp(4.5rem,11vw,9rem)]" aria-labelledby="journey-heading">
       <div className="shell grid gap-12 lg:grid-cols-12">
