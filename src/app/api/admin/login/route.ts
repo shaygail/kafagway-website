@@ -5,6 +5,17 @@ import { isCrossSiteWrite, visitorIp } from "@/lib/scheduler";
 
 const databaseError = "The clinic database could not be opened. The public site is still using its published pages.";
 
+function databaseDetail(error: unknown): string {
+  const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+  const message = error instanceof Error ? error.message : "";
+  const cleaned = message
+    .replace(/postgres(?:ql)?:\/\/\S+/gi, "[database]")
+    .replace(/password=\S+/gi, "password=[hidden]")
+    .slice(0, 180);
+  const detail = [code, cleaned].filter((part) => part.length > 0).join(": ");
+  return detail ? `${databaseError} ${detail}` : databaseError;
+}
+
 export async function POST(request: Request) {
   if (isCrossSiteWrite(request)) {
     return NextResponse.json({ error: "Cross-site request refused." }, { status: 403 });
@@ -52,7 +63,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({ ok: true });
     response.cookies.set(cookie.name, cookie.value, cookie.options);
     return response;
-  } catch {
-    return NextResponse.json({ error: databaseError }, { status: 503 });
+  } catch (error) {
+    return NextResponse.json({ error: databaseDetail(error) }, { status: 503 });
   }
 }
