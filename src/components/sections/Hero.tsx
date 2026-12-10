@@ -1,11 +1,11 @@
 import { ArrowButton } from "@/components/ui/ArrowButton";
 import { MediaFrame } from "@/components/ui/MediaFrame";
 import { Reveal } from "@/components/ui/Reveal";
-import { clinic } from "@/content/clinic";
-import { homeCopy } from "@/content/copy";
+import { getSite } from "@/lib/site";
 
-export function Hero() {
-  const copy = homeCopy.hero;
+export async function Hero() {
+  const { clinic, home } = await getSite();
+  const copy = home.hero;
   return (
     <section className="bg-ink text-paper" aria-labelledby="hero-heading">
       <div className="p-[var(--frame)]">

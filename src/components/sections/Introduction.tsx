@@ -1,8 +1,8 @@
 import { Reveal, Rule } from "@/components/ui/Reveal";
-import { homeCopy } from "@/content/copy";
+import { getSite } from "@/lib/site";
 
-export function Introduction() {
-  const copy = homeCopy.introduction;
+export async function Introduction() {
+  const copy = (await getSite()).home.introduction;
   return (
     <section className="bg-paper py-[clamp(4.5rem,11vw,9rem)]" aria-labelledby="intro-heading">
       <div className="shell grid items-end gap-10 lg:grid-cols-12">

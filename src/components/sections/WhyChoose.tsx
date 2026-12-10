@@ -1,8 +1,8 @@
 import { Reveal, Rule } from "@/components/ui/Reveal";
-import { homeCopy } from "@/content/copy";
+import { getSite } from "@/lib/site";
 
-export function WhyChoose() {
-  const copy = homeCopy.why;
+export async function WhyChoose() {
+  const copy = (await getSite()).home.why;
   return (
     <section className="bg-paper py-[clamp(4.5rem,11vw,9rem)]" aria-labelledby="why-heading">
       <div className="shell">

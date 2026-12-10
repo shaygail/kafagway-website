@@ -1,10 +1,10 @@
 import { ArrowButton } from "@/components/ui/ArrowButton";
 import { MediaFrame } from "@/components/ui/MediaFrame";
 import { Reveal } from "@/components/ui/Reveal";
-import { homeCopy } from "@/content/copy";
+import { getSite } from "@/lib/site";
 
-export function AboutPreview() {
-  const copy = homeCopy.about;
+export async function AboutPreview() {
+  const copy = (await getSite()).home.about;
   return (
     <section className="bg-neutral" aria-labelledby="about-preview-heading">
       <div className="grid lg:grid-cols-2">
