@@ -8,7 +8,7 @@ const databaseError = "The clinic database could not be opened. The public site 
 function databaseDetail(error: unknown): string {
   const code = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
   if (code === "28P01") {
-    return "The clinic database refused the password. In the hosting project, set the database URL to the pooler connection from the same Supabase project as the patient schedule.";
+    return "The saved database connection was refused. In the hosting project, set the database URL to the pooler connection from the same Supabase project as the patient schedule. That is separate from this editor password.";
   }
   return databaseError;
 }
