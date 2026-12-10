@@ -9,18 +9,22 @@ import { WhyChoose } from "@/components/sections/WhyChoose";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { createMetadata } from "@/lib/metadata";
 import { dentistSchema } from "@/lib/schema";
+import { getSite } from "@/lib/site";
 
-export const metadata = createMetadata({
-  title: "Kafagway Dental Center · Baguio City",
-  description:
-    "Personalised dental care at Kafagway Dental Center in Baguio City. Individual treatment plans, approachable fees, and appointments on the clinic schedule or by phone.",
-  path: "/",
-});
+export async function generateMetadata() {
+  const site = await getSite();
+  return createMetadata({
+    title: site.seo.home.title,
+    description: site.seo.home.description,
+    path: "/",
+  });
+}
 
-export default function HomePage() {
+export default async function HomePage() {
+  const site = await getSite();
   return (
     <>
-      <JsonLd data={dentistSchema()} />
+      <JsonLd data={dentistSchema(site)} />
       <Hero />
       <Introduction />
       <ServicesPreview />

@@ -1,4 +1,5 @@
 import { isCrossSiteWrite, schedulerApiUrl, visitorIp } from "@/lib/scheduler";
+import { getSite } from "@/lib/site";
 
 function upstreamHeaders(request: Request): Headers {
   const headers = new Headers({ accept: "application/json" });
@@ -48,6 +49,10 @@ export async function POST(request: Request) {
   }
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return Response.json({ error: "Booking details must be JSON." }, { status: 400 });
+  }
+  const site = await getSite();
+  if (!site.booking.open) {
+    return Response.json({ error: "Online booking is paused. Please call the clinic." }, { status: 403 });
   }
 
   const headers = upstreamHeaders(request);

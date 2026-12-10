@@ -1,9 +1,11 @@
 import { siteConfig } from "@/config/site";
-import { addressOneLine, clinic } from "@/content/clinic";
-import { services } from "@/content/services";
+import { addressLines, type PublicSite } from "@/content/site-document";
 
 /** Structured data uses only details published by the clinic. No reviews or ratings. */
-export function dentistSchema() {
+export function dentistSchema(site: PublicSite) {
+  const clinic = site.clinic;
+  const services = site.services;
+  const sameAs = [clinic.facebook.visible ? clinic.facebook.url : "", clinic.instagram.visible ? clinic.instagram.url : ""].filter(Boolean);
   return {
     "@context": "https://schema.org",
     "@type": ["Dentist", "LocalBusiness"],
@@ -26,16 +28,18 @@ export function dentistSchema() {
     },
     hasMap: clinic.mapUrl,
     openingHoursSpecification: clinic.hours.entries.flatMap((entry) =>
-      entry.days.map((day) => ({
-        "@type": "OpeningHoursSpecification",
-        dayOfWeek: day,
-        opens: entry.opens,
-        closes: entry.closes,
-      })),
+      entry.opens
+        ? entry.days.map((day) => ({
+            "@type": "OpeningHoursSpecification",
+            dayOfWeek: day,
+            opens: entry.opens,
+            closes: entry.closes,
+          }))
+        : [],
     ),
-    sameAs: [clinic.facebook.url, clinic.instagram.url],
+    sameAs,
     areaServed: clinic.address.city,
-    description: `${clinic.name} is a dental clinic at ${addressOneLine()}.`,
+    description: `${clinic.name} is a dental clinic at ${addressLines(clinic).filter(Boolean).join(", ")}.`,
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "Published dental services",
