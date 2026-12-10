@@ -34,7 +34,7 @@ Sign in with `ADMIN_PASSWORD`. In development, when that is unset, the password 
 
 Edits are stored in the same Postgres database as the patient schedule. Set `DATABASE_URL` or `POSTGRES_URL` to that project’s Supabase pooler URI (port 6543). Saving clinic hours writes the shared `clinic_hours` table, which is what removes or restores bookable times. It does not cancel visits already on the schedule, and it does not invent appointment slots. Turning off online booking only pauses the form on this website.
 
-Without that database connection, production will not keep a save. The public pages fall back to the files in `src/content` if the database cannot be read.
+Without that database connection, production will not keep a save, and the hosted editor will not start a temporary database. `/admin` still opens and explains that the connection is missing. The public pages fall back to the files in `src/content` if the database cannot be read.
 
 Photographs are stored in that database and served from `/media`. JPEG, PNG, or WebP, up to 6 MB. Replacing a photograph hides the “Photograph to follow” label. The logo is a separate upload.
 
