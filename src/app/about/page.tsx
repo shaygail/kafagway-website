@@ -2,17 +2,24 @@ import { ArrowButton } from "@/components/ui/ArrowButton";
 import { MediaFrame } from "@/components/ui/MediaFrame";
 import { Reveal, Rule } from "@/components/ui/Reveal";
 import { PageHero } from "@/components/sections/PageHero";
-import { aboutCopy, gallery, homeCopy, team } from "@/content/copy";
 import { createMetadata } from "@/lib/metadata";
+import { getSite } from "@/lib/site";
 
-export const metadata = createMetadata({
-  title: "About",
-  description:
-    "Kafagway Dental Center is a dental clinic on Kisad Road in Baguio City. Care is planned around the patient, with an aim to keep treatment approachable.",
-  path: "/about",
-});
+export async function generateMetadata() {
+  const site = await getSite();
+  return createMetadata({
+    title: site.seo.about.title,
+    description: site.seo.about.description,
+    path: "/about",
+  });
+}
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const site = await getSite();
+  const aboutCopy = site.about;
+  const gallery = site.gallery;
+  const team = site.team;
+  const homeCopy = site.home;
   return (
     <>
       <PageHero id="about-heading" eyebrow={aboutCopy.eyebrow} title={aboutCopy.headline} lede={aboutCopy.lede} />
@@ -57,12 +64,19 @@ export default function AboutPage() {
           <p className="measure mt-5 text-ink-soft">{aboutCopy.teamBody}</p>
           <ul className="mt-12 divide-y divide-ink/10 border-y border-ink/10">
             {team.map((person, index) => (
-              <li key={person.name}>
+              <li key={person.id}>
                 <Reveal delay={index * 0.06} className="grid gap-3 py-8 md:grid-cols-12">
                   <h3 className="font-display text-2xl tracking-[-0.03em] md:col-span-6">{person.name}</h3>
-                  <p className="text-ink-soft md:col-span-6">
-                    {person.qualifications || person.bio || aboutCopy.teamEmpty}
-                  </p>
+                  <div className="text-ink-soft md:col-span-6">
+                    {person.portrait ? (
+                      // Portrait comes from the clinic editor, not the public image set.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={`/media/${person.portrait}`} alt="" className="mb-4 h-20 w-20 object-cover" />
+                    ) : null}
+                    {person.qualifications ? <p>{person.qualifications}</p> : null}
+                    {person.bio ? <p className={person.qualifications ? "mt-2" : ""}>{person.bio}</p> : null}
+                    {!person.qualifications && !person.bio ? <p>{aboutCopy.teamEmpty}</p> : null}
+                  </div>
                 </Reveal>
               </li>
             ))}

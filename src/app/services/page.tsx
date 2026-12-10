@@ -3,20 +3,23 @@ import { MediaFrame } from "@/components/ui/MediaFrame";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero } from "@/components/sections/PageHero";
 import { ClosingCta } from "@/components/sections/ClosingCta";
-import { servicesPageCopy } from "@/content/copy";
-import { services } from "@/content/services";
 import { createMetadata } from "@/lib/metadata";
+import { getSite } from "@/lib/site";
 import { cn } from "@/lib/cn";
 
-export const metadata = createMetadata({
-  title: "Services",
-  description:
-    "Treatments published by Kafagway Dental Center: consultation, preventive care, restorative and cosmetic dentistry, root canal treatment, oral surgery, dentures, bridges, and orthodontics.",
-  path: "/services",
-});
+export async function generateMetadata() {
+  const site = await getSite();
+  return createMetadata({
+    title: site.seo.services.title,
+    description: site.seo.services.description,
+    path: "/services",
+  });
+}
 
-export default function ServicesPage() {
-  const copy = servicesPageCopy;
+export default async function ServicesPage() {
+  const site = await getSite();
+  const copy = site.servicesPage;
+  const services = site.services;
   return (
     <>
       <PageHero id="services-page-heading" eyebrow={copy.eyebrow} title={copy.headline} lede={copy.lede} />

@@ -1,16 +1,20 @@
-import { clinic } from "@/content/clinic";
-import { privacyCopy } from "@/content/copy";
 import { createMetadata } from "@/lib/metadata";
+import { getSite } from "@/lib/site";
 import { PageHero } from "@/components/sections/PageHero";
 
-export const metadata = createMetadata({
-  title: "Privacy",
-  description:
-    "Placeholder privacy notice for the Kafagway Dental Center website. A full policy is pending the clinic’s review.",
-  path: "/privacy",
-});
+export async function generateMetadata() {
+  const site = await getSite();
+  return createMetadata({
+    title: site.seo.privacy.title,
+    description: site.seo.privacy.description,
+    path: "/privacy",
+  });
+}
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const site = await getSite();
+  const clinic = site.clinic;
+  const privacyCopy = site.privacy;
   return (
     <>
       <PageHero id="privacy-heading" eyebrow={privacyCopy.eyebrow} title={privacyCopy.headline} />

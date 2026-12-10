@@ -3,18 +3,24 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SocialLinks } from "@/components/ui/SocialLinks";
 import { EnquiryForm } from "@/components/sections/EnquiryForm";
 import { PageHero } from "@/components/sections/PageHero";
-import { addressLines, clinic } from "@/content/clinic";
-import { contactCopy, faqs } from "@/content/copy";
+import { addressLines } from "@/content/site-document";
 import { createMetadata } from "@/lib/metadata";
+import { getSite } from "@/lib/site";
 
-export const metadata = createMetadata({
-  title: "Contact",
-  description:
-    "Call, email, or visit Kafagway Dental Center on Kisad Road in Baguio City. Hours are listed as published on the current clinic website.",
-  path: "/contact",
-});
+export async function generateMetadata() {
+  const site = await getSite();
+  return createMetadata({
+    title: site.seo.contact.title,
+    description: site.seo.contact.description,
+    path: "/contact",
+  });
+}
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const site = await getSite();
+  const clinic = site.clinic;
+  const contactCopy = site.contact;
+  const faqs = site.faqs;
   return (
     <>
       <PageHero id="contact-heading" eyebrow={contactCopy.eyebrow} title={contactCopy.headline} lede={contactCopy.lede} />
@@ -30,18 +36,20 @@ export default function ContactPage() {
               </a>
             </p>
             <address className="mt-8 space-y-1 text-lg not-italic">
-              {addressLines().map((line) => (
+              {addressLines(clinic).map((line) => (
                 <span key={line} className="block">
                   {line}
                 </span>
               ))}
             </address>
-            <p className="mt-6">
-              <a className="underline decoration-red underline-offset-4" href={clinic.facebook.url} target="_blank" rel="noopener noreferrer">
-                Facebook
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-            </p>
+            {clinic.facebook.visible ? (
+              <p className="mt-6">
+                <a className="underline decoration-red underline-offset-4" href={clinic.facebook.url} target="_blank" rel="noopener noreferrer">
+                  Facebook
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </p>
+            ) : null}
             <p className="mt-4">
               <a className="underline decoration-red underline-offset-4" href={clinic.mapUrl} target="_blank" rel="noopener noreferrer">
                 Get directions
@@ -67,7 +75,7 @@ export default function ContactPage() {
       <section className="border-t border-ink/10 py-[clamp(3.5rem,8vw,6rem)]" aria-labelledby="faq-heading">
         <div className="shell grid gap-10 lg:grid-cols-12">
           <h2 id="faq-heading" className="display-md lg:col-span-4">
-            Practical questions
+            {contactCopy.faqTitle}
           </h2>
           <dl className="lg:col-span-7 lg:col-start-6">
             {faqs.map((item, index) => (
