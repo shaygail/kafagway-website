@@ -13,16 +13,30 @@ import {
 } from "@/content/site-document";
 
 const sections = [
-  ["clinic", "Clinic"],
-  ["hours", "Hours"],
-  ["booking", "Booking"],
-  ["services", "Services"],
-  ["photos", "Photographs"],
-  ["home", "Home"],
-  ["about", "About"],
-  ["contact", "Contact"],
-  ["other", "Privacy and search"],
+  ["home", "Homepage", "The first page, from the large headline down to “Your next smile starts here.”"],
+  ["booking", "Booking page", "The page where a patient picks a reason and a time."],
+  ["services", "Services page", "The list of treatments."],
+  ["about", "About page", "The clinic story, the pictures, and the dentists."],
+  ["contact", "Contact page", "The phone, the form, and the questions."],
+  ["clinic", "Name, phone, and address", "Shown on every page, including the map and social links."],
+  ["hours", "Opening hours", "Printed on the site, and the times patients can book."],
+  ["photos", "All pictures", "Every photograph and video, named by where it appears."],
+  ["other", "Footer, privacy, and Google", "The line at the bottom, the privacy page, and what Google shows."],
 ] as const;
+
+const picturePlaces: Record<string, string> = {
+  logo: "The mark in the top corner of every page",
+  heroDental: "Homepage, the large picture beside the first headline",
+  closingVisit: "Homepage, beside “Your next smile starts here.”",
+  aboutClinic: "Homepage, beside the short note about the clinic",
+  clinicInterior: "Homepage, beside the address",
+  patientExperience: "Homepage, beside the visit steps",
+  serviceGeneral: "Services, the consultation picture",
+  serviceRestorative: "Services, restorative care",
+  serviceImplant: "Services, root canal",
+  serviceCosmetic: "Services, dentures and bridges",
+  clinicTeam: "A spare team picture",
+};
 
 type Section = (typeof sections)[number][0];
 
@@ -96,7 +110,7 @@ function RowActions({
         Down
       </button>
       <button type="button" className="h-10 border border-ink/15 px-3 text-sm" onClick={() => onHide(!hidden)}>
-        {hidden ? "Show" : "Hide"}
+        {hidden ? "Show on the website" : "Hide on the website"}
       </button>
       {onRemove ? (
         <button type="button" className="h-10 border border-ink/15 px-3 text-sm" onClick={onRemove}>
@@ -305,15 +319,15 @@ export function Editor({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow text-brown">Clinic editor</p>
-          <h1 className="mt-2 font-display text-4xl tracking-[-0.04em]">What the site says</h1>
+          <h1 className="mt-2 font-display text-4xl tracking-[-0.04em]">Edit the website</h1>
         </div>
         <button type="button" className="h-11 border border-ink/15 px-4 text-sm" onClick={() => void logout()}>
           Sign out
         </button>
       </div>
       <p className="mt-4 max-w-2xl text-sm leading-relaxed text-brown">
-        Colours, type, and layout stay as they are. Appointment times still come from the patient schedule. Closing a day
-        here removes those slots. It does not cancel a visit that is already booked, and it does not create new ones.
+        Choose the page on the left. Change the words or the picture for that part of the site, then press Save. The
+        colours and the layout stay the same.
       </p>
       {!durable ? (
         <p className="mt-4 border border-red/40 bg-red/5 p-4 text-sm text-red">
@@ -321,34 +335,35 @@ export function Editor({
           the patient schedule.
         </p>
       ) : null}
-      {hoursShared ? (
-        <p className="mt-4 border border-ink/10 bg-neutral/50 p-4 text-sm text-brown">
-          Hours are shared with the patient schedule. Saving them changes which times patients can book.
-        </p>
-      ) : (
-        <p className="mt-4 border border-ink/10 bg-neutral/50 p-4 text-sm text-brown">
-          Hours on this copy are for the website only. Once this site uses the patient schedule’s database, saving hours
-          will open and close those times there too.
-        </p>
-      )}
-
-      <div className="mt-6 flex gap-2 overflow-x-auto pb-2">
-        {sections.map(([id, label]) => (
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <nav className="flex gap-2 overflow-x-auto pb-1 lg:sticky lg:top-6 lg:flex-col lg:overflow-visible" aria-label="Pages you can edit">
+        {sections.map(([id, label, help]) => (
           <button
             key={id}
             type="button"
             aria-pressed={section === id}
             onClick={() => setSection(id)}
-            className={`h-11 shrink-0 px-4 text-sm ${section === id ? "bg-ink text-paper" : "border border-ink/15"}`}
+            className={`min-w-[14rem] shrink-0 px-3 py-3 text-left lg:min-w-0 ${section === id ? "bg-ink text-paper" : "border border-ink/15"}`}
           >
-            {label}
+            <span className="block text-sm font-medium">{label}</span>
+            <span className={`mt-1 block text-xs leading-snug ${section === id ? "text-paper/75" : "text-brown"}`}>{help}</span>
           </button>
         ))}
-      </div>
+      </nav>
 
-      <div className="mt-6 space-y-6">
+      <div className="space-y-6">
         {section === "clinic" ? (
           <div className="grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-2">
+              <PhotoControl
+                frame="logo"
+                label={picturePlaces.logo}
+                alt={doc.alts.logo ?? ""}
+                uploaded={uploaded.has("logo")}
+                onAlt={(logo) => patch({ alts: { ...doc.alts, logo } })}
+                onDone={markMedia}
+              />
+            </div>
             <Field label="Clinic name" value={clinic.name} onChange={(name) => patch({ clinic: { ...clinic, name } })} />
             <Field label="Phone, as people should read it" value={clinic.phoneDisplay} onChange={(phoneDisplay) => patch({ clinic: { ...clinic, phoneDisplay } })} />
             <Field label="Phone link, with country code" value={clinic.phoneTel} onChange={(phoneTel) => patch({ clinic: { ...clinic, phoneTel } })} />
@@ -374,6 +389,11 @@ export function Editor({
 
         {section === "hours" ? (
           <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-brown">
+              {hoursShared
+                ? "These hours are printed on the website and shared with the patient schedule. Closing a day removes those bookable times. It does not cancel a visit that is already booked."
+                : "These hours are printed on the website. Closing a day here does not yet change the patient schedule."}
+            </p>
             {doc.hours.map((day, index) => (
               <div key={day.weekday} className="grid items-end gap-3 border border-ink/10 p-4 sm:grid-cols-[8rem_1fr_1fr_auto]">
                 <p className="text-sm font-medium">{DAY_NAMES[day.weekday]}</p>
@@ -469,12 +489,14 @@ export function Editor({
 
         {section === "services" ? (
           <div className="space-y-4">
-            <Field label="Eyebrow" value={doc.servicesPage.eyebrow} onChange={(eyebrow) => patch({ servicesPage: { ...doc.servicesPage, eyebrow } })} />
+            <p className="text-sm leading-relaxed text-brown">This is the top of the Services page, before the list of treatments.</p>
+            <Field label="Small label above the heading" value={doc.servicesPage.eyebrow} onChange={(eyebrow) => patch({ servicesPage: { ...doc.servicesPage, eyebrow } })} />
             <Field label="Heading" value={doc.servicesPage.headline} onChange={(headline) => patch({ servicesPage: { ...doc.servicesPage, headline } })} />
             <Field label="Introduction" value={doc.servicesPage.lede} onChange={(lede) => patch({ servicesPage: { ...doc.servicesPage, lede } })} area />
             <Field label="Availability note" value={doc.servicesPage.note} onChange={(note) => patch({ servicesPage: { ...doc.servicesPage, note } })} area />
             <Field label="Enquiry button" value={doc.servicesPage.enquire} onChange={(enquire) => patch({ servicesPage: { ...doc.servicesPage, enquire } })} />
             <Field label="Booking button" value={doc.servicesPage.book} onChange={(book) => patch({ servicesPage: { ...doc.servicesPage, book } })} />
+            <p className="pt-4 text-sm font-medium">Each treatment</p>
             {doc.services.map((service, index) => (
               <div key={service.id} className={`space-y-3 border border-ink/10 p-4 ${service.hidden ? "opacity-60" : ""}`}>
                 <Field
@@ -561,7 +583,7 @@ export function Editor({
             </p>
             <PhotoControl
               frame="logo"
-              label="Logo"
+              label={picturePlaces.logo}
               alt={doc.alts.logo ?? ""}
               uploaded={uploaded.has("logo")}
               onAlt={(logo) => patch({ alts: { ...doc.alts, logo } })}
@@ -571,7 +593,7 @@ export function Editor({
               <PhotoControl
                 key={key}
                 frame={key}
-                label={key === "heroDental" ? "Home, photograph or video" : key === "closingVisit" ? "Appointments, photograph or video" : PHOTO_LABELS[key]}
+                label={picturePlaces[key] ?? PHOTO_LABELS[key]}
                 alt={doc.alts[key] ?? ""}
                 uploaded={uploaded.has(key)}
                 video={films.has(key)}
@@ -681,6 +703,14 @@ export function Editor({
               <Field label="Visit steps eyebrow" value={doc.home.journey.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, eyebrow } } })} />
               <Field label="Visit steps headline" value={doc.home.journey.headline} onChange={(headline) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, headline } } })} />
               <Field label="Visit steps note" value={doc.home.journey.note} onChange={(note) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, note } } })} area />
+              <PhotoControl
+                frame="patientExperience"
+                label={picturePlaces.patientExperience}
+                alt={doc.alts.patientExperience ?? ""}
+                uploaded={uploaded.has("patientExperience")}
+                onAlt={(value) => patch({ alts: { ...doc.alts, patientExperience: value } })}
+                onDone={markMedia}
+              />
               <Pieces
                 items={doc.home.journey.steps}
                 onChange={(steps) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, steps } } })}
@@ -735,17 +765,35 @@ export function Editor({
               <Field label="Location headline" value={doc.home.location.headline} onChange={(headline) => patch({ home: { ...doc.home, location: { ...doc.home.location, headline } } })} />
               <Field label="Location button" value={doc.home.location.cta} onChange={(cta) => patch({ home: { ...doc.home, location: { ...doc.home.location, cta } } })} />
               <Field label="Directions button" value={doc.home.location.directions} onChange={(directions) => patch({ home: { ...doc.home, location: { ...doc.home.location, directions } } })} />
+              <PhotoControl
+                frame="clinicInterior"
+                label={picturePlaces.clinicInterior}
+                alt={doc.alts.clinicInterior ?? ""}
+                uploaded={uploaded.has("clinicInterior")}
+                onAlt={(value) => patch({ alts: { ...doc.alts, clinicInterior: value } })}
+                onDone={markMedia}
+              />
             </PagePart>
           </div>
         ) : null}
 
         {section === "about" ? (
           <div className="space-y-4">
-            <Field label="Homepage clinic note eyebrow" value={doc.home.about.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, about: { ...doc.home.about, eyebrow } } })} />
-            <Field label="Homepage clinic note headline" value={doc.home.about.headline} onChange={(headline) => patch({ home: { ...doc.home, about: { ...doc.home.about, headline } } })} />
-            <Field label="Homepage clinic note" value={doc.home.about.body} onChange={(body) => patch({ home: { ...doc.home, about: { ...doc.home.about, body } } })} area />
-            <Field label="Homepage clinic button" value={doc.home.about.cta} onChange={(cta) => patch({ home: { ...doc.home, about: { ...doc.home.about, cta } } })} />
-            <Field label="About eyebrow" value={doc.about.eyebrow} onChange={(eyebrow) => patch({ about: { ...doc.about, eyebrow } })} />
+            <p className="text-sm font-medium">The short clinic note on the homepage</p>
+            <Field label="Small label above the heading" value={doc.home.about.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, about: { ...doc.home.about, eyebrow } } })} />
+            <Field label="Heading" value={doc.home.about.headline} onChange={(headline) => patch({ home: { ...doc.home, about: { ...doc.home.about, headline } } })} />
+            <Field label="Text" value={doc.home.about.body} onChange={(body) => patch({ home: { ...doc.home, about: { ...doc.home.about, body } } })} area />
+            <Field label="Button" value={doc.home.about.cta} onChange={(cta) => patch({ home: { ...doc.home, about: { ...doc.home.about, cta } } })} />
+            <PhotoControl
+              frame="aboutClinic"
+              label={picturePlaces.aboutClinic}
+              alt={doc.alts.aboutClinic ?? ""}
+              uploaded={uploaded.has("aboutClinic")}
+              onAlt={(value) => patch({ alts: { ...doc.alts, aboutClinic: value } })}
+              onDone={markMedia}
+            />
+            <p className="pt-4 text-sm font-medium">The About page itself</p>
+            <Field label="Small label above the heading" value={doc.about.eyebrow} onChange={(eyebrow) => patch({ about: { ...doc.about, eyebrow } })} />
             <Field label="About headline" value={doc.about.headline} onChange={(headline) => patch({ about: { ...doc.about, headline } })} />
             <Field label="About introduction" value={doc.about.lede} onChange={(lede) => patch({ about: { ...doc.about, lede } })} area />
             <Field label="Care heading" value={doc.about.philosophyTitle} onChange={(philosophyTitle) => patch({ about: { ...doc.about, philosophyTitle } })} />
@@ -795,9 +843,10 @@ export function Editor({
                 />
               </div>
             ))}
-            <Field label="Team heading" value={doc.about.teamTitle} onChange={(teamTitle) => patch({ about: { ...doc.about, teamTitle } })} />
+            <p className="pt-4 text-sm font-medium">The dentists</p>
+            <Field label="Heading above the names" value={doc.about.teamTitle} onChange={(teamTitle) => patch({ about: { ...doc.about, teamTitle } })} />
             <Field label="Team introduction" value={doc.about.teamBody} onChange={(teamBody) => patch({ about: { ...doc.about, teamBody } })} area />
-            <Field label="Line when a biography is empty" value={doc.about.teamEmpty} onChange={(teamEmpty) => patch({ about: { ...doc.about, teamEmpty } })} />
+            <Field label="Line shown when a biography has not been written yet" value={doc.about.teamEmpty} onChange={(teamEmpty) => patch({ about: { ...doc.about, teamEmpty } })} />
             {doc.team.map((person, index) => (
               <div key={person.id} className={`space-y-3 border border-ink/10 p-4 ${person.hidden ? "opacity-60" : ""}`}>
                 <Field
@@ -862,19 +911,23 @@ export function Editor({
             >
               Add a team member
             </button>
-            <Field label="Closing heading" value={doc.about.ctaTitle} onChange={(ctaTitle) => patch({ about: { ...doc.about, ctaTitle } })} />
-            <Field label="Closing paragraph" value={doc.about.ctaBody} onChange={(ctaBody) => patch({ about: { ...doc.about, ctaBody } })} area />
+            <p className="pt-4 text-sm font-medium">Bottom of the About page</p>
+            <Field label="Heading" value={doc.about.ctaTitle} onChange={(ctaTitle) => patch({ about: { ...doc.about, ctaTitle } })} />
+            <Field label="Paragraph" value={doc.about.ctaBody} onChange={(ctaBody) => patch({ about: { ...doc.about, ctaBody } })} area />
           </div>
         ) : null}
 
         {section === "contact" ? (
           <div className="space-y-4">
-            <Field label="Eyebrow" value={doc.contact.eyebrow} onChange={(eyebrow) => patch({ contact: { ...doc.contact, eyebrow } })} />
-            <Field label="Headline" value={doc.contact.headline} onChange={(headline) => patch({ contact: { ...doc.contact, headline } })} />
-            <Field label="Introduction" value={doc.contact.lede} onChange={(lede) => patch({ contact: { ...doc.contact, lede } })} area />
-            <Field label="Enquiry heading" value={doc.contact.formTitle} onChange={(formTitle) => patch({ contact: { ...doc.contact, formTitle } })} />
+            <p className="text-sm font-medium">Top of the contact page</p>
+            <Field label="Small label above the heading" value={doc.contact.eyebrow} onChange={(eyebrow) => patch({ contact: { ...doc.contact, eyebrow } })} />
+            <Field label="Heading" value={doc.contact.headline} onChange={(headline) => patch({ contact: { ...doc.contact, headline } })} />
+            <Field label="Opening paragraph" value={doc.contact.lede} onChange={(lede) => patch({ contact: { ...doc.contact, lede } })} area />
+            <p className="pt-4 text-sm font-medium">The message form</p>
+            <Field label="Heading above the form" value={doc.contact.formTitle} onChange={(formTitle) => patch({ contact: { ...doc.contact, formTitle } })} />
             <Field label="Enquiry note" value={doc.contact.formNote} onChange={(formNote) => patch({ contact: { ...doc.contact, formNote } })} area />
-            <Field label="Questions heading" value={doc.contact.faqTitle} onChange={(faqTitle) => patch({ contact: { ...doc.contact, faqTitle } })} />
+            <p className="pt-4 text-sm font-medium">Questions people ask</p>
+            <Field label="Heading above the questions" value={doc.contact.faqTitle} onChange={(faqTitle) => patch({ contact: { ...doc.contact, faqTitle } })} />
             {doc.faqs.map((item, index) => (
               <div key={item.id} className={`space-y-3 border border-ink/10 p-4 ${item.hidden ? "opacity-60" : ""}`}>
                 <Field
@@ -926,9 +979,11 @@ export function Editor({
 
         {section === "other" ? (
           <div className="space-y-4">
+            <p className="text-sm font-medium">The line in the footer of every page</p>
             <Field label="Footer line" value={doc.footerBlurb} onChange={(footerBlurb) => patch({ footerBlurb })} area />
-            <Field label="Privacy eyebrow" value={doc.privacy.eyebrow} onChange={(eyebrow) => patch({ privacy: { ...doc.privacy, eyebrow } })} />
-            <Field label="Privacy headline" value={doc.privacy.headline} onChange={(headline) => patch({ privacy: { ...doc.privacy, headline } })} />
+            <p className="pt-4 text-sm font-medium">The privacy page</p>
+            <Field label="Small label above the heading" value={doc.privacy.eyebrow} onChange={(eyebrow) => patch({ privacy: { ...doc.privacy, eyebrow } })} />
+            <Field label="Heading" value={doc.privacy.headline} onChange={(headline) => patch({ privacy: { ...doc.privacy, headline } })} />
             <Field
               label="Privacy paragraphs, one per block"
               value={doc.privacy.paragraphs.join("\n\n")}
@@ -942,14 +997,15 @@ export function Editor({
               }
               area
             />
+            <p className="pt-4 text-sm font-medium">What Google shows for each page</p>
             {(
               [
-                ["home", "Home"],
-                ["services", "Services"],
-                ["about", "About"],
-                ["contact", "Contact"],
-                ["book", "Booking"],
-                ["privacy", "Privacy"],
+                ["home", "Homepage, in Google"],
+                ["services", "Services page, in Google"],
+                ["about", "About page, in Google"],
+                ["contact", "Contact page, in Google"],
+                ["book", "Booking page, in Google"],
+                ["privacy", "Privacy page, in Google"],
               ] as const
             ).map(([key, label]) => (
               <div key={key} className="space-y-3 border border-ink/10 p-4">
@@ -970,11 +1026,12 @@ export function Editor({
           </div>
         ) : null}
       </div>
+      </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/10 bg-paper/95 px-4 py-3 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-brown" role="status">
-            {error ?? message ?? "Changes are kept when you save."}
+            {error ?? message ?? "Nothing is public until you press Save."}
           </p>
           <button type="button" disabled={pending || !durable} className="h-11 bg-ink px-5 text-paper disabled:opacity-50" onClick={() => void save()}>
             {pending ? "Saving…" : "Save"}
