@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   DAY_NAMES,
+  FILM_KEYS,
   PHOTO_KEYS,
   PHOTO_LABELS,
   type PhotoKey,
@@ -111,6 +112,8 @@ function PhotoControl({
   label,
   alt,
   uploaded,
+  video = false,
+  film = false,
   onAlt,
   onDone,
   showAlt = true,
@@ -119,8 +122,11 @@ function PhotoControl({
   label: string;
   alt: string;
   uploaded: boolean;
+  video?: boolean;
+  /** This frame accepts a photograph or a video. */
+  film?: boolean;
   onAlt: (value: string) => void;
-  onDone: (frame: string, uploaded: boolean) => void;
+  onDone: (frame: string, uploaded: boolean, video: boolean) => void;
   showAlt?: boolean;
 }) {
   const [message, setMessage] = useState<string | null>(null);
@@ -134,14 +140,14 @@ function PhotoControl({
     body.set("key", frame);
     body.set("file", file);
     const response = await fetch("/api/admin/media", { method: "POST", body });
-    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    const payload = (await response.json().catch(() => ({}))) as { error?: string; video?: boolean };
     setPending(false);
     if (!response.ok) {
-      setMessage(payload.error ?? "Could not save the photograph.");
+      setMessage(payload.error ?? "Could not save the file.");
       return;
     }
-    onDone(frame, true);
-    setMessage("Photograph saved.");
+    onDone(frame, true, Boolean(payload.video));
+    setMessage(payload.video ? "Video saved." : "Photograph saved.");
   }
 
   async function remove() {
@@ -154,25 +160,27 @@ function PhotoControl({
       setMessage(payload.error ?? "Could not remove the photograph.");
       return;
     }
-    onDone(frame, false);
+    onDone(frame, false, false);
     setMessage("The frame is a placeholder again.");
   }
 
   return (
     <fieldset className="space-y-3 border border-ink/10 p-4">
       <legend className="px-1 text-sm font-medium">{label}</legend>
-      {uploaded ? (
+      {uploaded && video ? (
+        <video src={`/media/${frame}`} muted playsInline controls className="h-36 w-full bg-ink object-cover" />
+      ) : uploaded ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`/media/${frame}?t=${frame}`} alt="" className="h-36 w-full object-cover" />
       ) : (
-        <p className="text-sm text-brown">Photograph to follow</p>
+        <p className="text-sm text-brown">{film ? "Photograph or video to follow" : "Photograph to follow"}</p>
       )}
       {showAlt ? <Field label="Description for someone who cannot see the photograph" value={alt} onChange={onAlt} /> : null}
       <label className="block text-sm">
         <span className="text-brown">Replace</span>
         <input
           type="file"
-          accept="image/jpeg,image/png,image/webp"
+          accept={film ? "image/jpeg,image/png,image/webp,video/mp4,video/webm" : "image/jpeg,image/png,image/webp"}
           className="mt-1 block w-full text-sm"
           disabled={pending}
           onChange={(event) => {
@@ -196,21 +204,39 @@ export function Editor({
   initial,
   hoursShared,
   photos,
+  videos,
   durable,
 }: {
   initial: SiteDocument;
   hoursShared: boolean;
   photos: string[];
+  videos: string[];
   durable: boolean;
 }) {
   const router = useRouter();
   const [doc, setDoc] = useState(initial);
   const [section, setSection] = useState<Section>("clinic");
   const [uploaded, setUploaded] = useState(() => new Set(photos));
+  const [films, setFilms] = useState(() => new Set(videos));
   const [updateHoursFaq, setUpdateHoursFaq] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+
+  function markMedia(frame: string, present: boolean, video: boolean) {
+    setUploaded((current) => {
+      const next = new Set(current);
+      if (present) next.add(frame);
+      else next.delete(frame);
+      return next;
+    });
+    setFilms((current) => {
+      const next = new Set(current);
+      if (present && video) next.add(frame);
+      else next.delete(frame);
+      return next;
+    });
+  }
 
   function patch(next: Partial<SiteDocument>) {
     setDoc((current) => ({ ...current, ...next }));
@@ -502,38 +528,28 @@ export function Editor({
 
         {section === "photos" ? (
           <div className="space-y-4">
-            <p className="text-sm text-brown">The logo is separate so a treatment photograph is not used in its place by mistake.</p>
+            <p className="text-sm text-brown">
+              The home portrait and the appointments block take a photograph or a video. A video needs to be MP4 or WebM, under 4 MB. It plays silently and loops. The logo is separate so a treatment photograph is not used in its place by mistake.
+            </p>
             <PhotoControl
               frame="logo"
               label="Logo"
               alt={doc.alts.logo ?? ""}
               uploaded={uploaded.has("logo")}
               onAlt={(logo) => patch({ alts: { ...doc.alts, logo } })}
-              onDone={(frame, present) => {
-                setUploaded((current) => {
-                  const next = new Set(current);
-                  if (present) next.add(frame);
-                  else next.delete(frame);
-                  return next;
-                });
-              }}
+              onDone={markMedia}
             />
             {PHOTO_KEYS.map((key) => (
               <PhotoControl
                 key={key}
                 frame={key}
-                label={PHOTO_LABELS[key]}
+                label={key === "heroDental" ? "Home, photograph or video" : key === "closingVisit" ? "Appointments, photograph or video" : PHOTO_LABELS[key]}
                 alt={doc.alts[key] ?? ""}
                 uploaded={uploaded.has(key)}
+                video={films.has(key)}
+                film={(FILM_KEYS as readonly string[]).includes(key)}
                 onAlt={(value) => patch({ alts: { ...doc.alts, [key]: value } })}
-                onDone={(frame, present) => {
-                  setUploaded((current) => {
-                    const next = new Set(current);
-                    if (present) next.add(frame);
-                    else next.delete(frame);
-                    return next;
-                  });
-                }}
+                onDone={markMedia}
               />
             ))}
           </div>
@@ -675,14 +691,7 @@ export function Editor({
                   showAlt={false}
                   uploaded={uploaded.has(`team-${person.id}`)}
                   onAlt={() => undefined}
-                  onDone={(frame, present) => {
-                    setUploaded((current) => {
-                      const next = new Set(current);
-                      if (present) next.add(frame);
-                      else next.delete(frame);
-                      return next;
-                    });
-                  }}
+                  onDone={markMedia}
                 />
                 <RowActions
                   index={index}

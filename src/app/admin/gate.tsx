@@ -29,5 +29,13 @@ export async function EditorGate() {
       </p>
     );
   }
-  return <Editor initial={data.document} hoursShared={data.hoursShared} photos={data.photos} durable={savesWillLast()} />;
+  return (
+    <Editor
+      initial={data.document}
+      hoursShared={data.hoursShared}
+      photos={data.photos}
+      videos={data.videos}
+      durable={savesWillLast()}
+    />
+  );
 }
