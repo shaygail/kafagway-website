@@ -9,6 +9,8 @@ export type Asset = {
   width: number;
   height: number;
   placeholder: boolean;
+  /** Uploaded file is a video. Photographs leave this unset. */
+  video?: boolean;
 };
 
 export const assets = {
@@ -70,6 +72,13 @@ export const assets = {
     alt: "Placeholder photograph for cosmetic treatment. Not a before-and-after image.",
     width: 1600,
     height: 1200,
+    placeholder: true,
+  },
+  closingVisit: {
+    src: "/images/hero-dental.webp",
+    alt: "Placeholder for the appointments film. A clinic video has not been supplied.",
+    width: 1400,
+    height: 1800,
     placeholder: true,
   },
   patientExperience: {

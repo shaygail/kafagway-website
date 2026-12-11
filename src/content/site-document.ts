@@ -27,6 +27,7 @@ export const PHOTO_KEYS = [
   "serviceImplant",
   "serviceCosmetic",
   "patientExperience",
+  "closingVisit",
 ] as const;
 export type PhotoKey = (typeof PHOTO_KEYS)[number];
 
@@ -40,7 +41,11 @@ export const PHOTO_LABELS: Record<PhotoKey, string> = {
   serviceImplant: "Root canal",
   serviceCosmetic: "Dentures and bridges",
   patientExperience: "A visit",
+  closingVisit: "Appointments",
 };
+
+/** Frames that can hold a photograph or a video. Other frames stay photographs. */
+export const FILM_KEYS = ["heroDental", "closingVisit"] as const;
 
 export type DayHours = {
   weekday: number;
@@ -459,15 +464,15 @@ function pad(index: number): string {
   return String(index + 1).padStart(2, "0");
 }
 
-export function toPublic(doc: SiteDocument, uploaded: ReadonlySet<string>): PublicSite {
+export function toPublic(doc: SiteDocument, uploaded: ReadonlySet<string>, videos: ReadonlySet<string> = new Set()): PublicSite {
   const visible = <T extends { hidden: boolean }>(items: T[]) => items.filter((item) => !item.hidden);
   const assets = {} as Record<AssetKey, Asset>;
   for (const key of Object.keys(stock) as AssetKey[]) {
     const base = stock[key];
     const alt = doc.alts[key] || base.alt;
     assets[key] = uploaded.has(key)
-      ? { src: `/media/${key}`, alt, width: base.width, height: base.height, placeholder: false }
-      : { ...base, alt };
+      ? { src: `/media/${key}`, alt, width: base.width, height: base.height, placeholder: false, video: videos.has(key) }
+      : { ...base, alt, video: false };
   }
   const services = visible(doc.services).map((service, index) => ({
     id: service.id,

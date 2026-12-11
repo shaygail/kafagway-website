@@ -1,14 +1,14 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { defaultDocument, toPublic, type PublicSite } from "@/content/site-document";
-import { mediaKeys, readDocument } from "@/lib/site-store";
+import { mediaCatalog, readDocument } from "@/lib/site-store";
 
 export async function getSite(): Promise<PublicSite> {
   "use cache";
   cacheTag("site-content");
   cacheLife("minutes");
   try {
-    const [{ document }, keys] = await Promise.all([readDocument(), mediaKeys()]);
-    return toPublic(document, new Set(keys));
+    const [{ document }, catalog] = await Promise.all([readDocument(), mediaCatalog()]);
+    return toPublic(document, new Set(catalog.keys), new Set(catalog.videos));
   } catch {
     return toPublic(defaultDocument(), new Set());
   }

@@ -1,5 +1,6 @@
 import {
   DAY_NAMES,
+  FILM_KEYS,
   PHOTO_KEYS,
   REASON_IDS,
   defaultDocument,
@@ -439,18 +440,26 @@ export async function readDocument(): Promise<{ document: SiteDocument; hoursSha
   return { document: stored, hoursShared: shared !== null };
 }
 
+export async function mediaCatalog(): Promise<{ keys: string[]; videos: string[] }> {
+  const rows = await sql<{ key: string; content_type: string }>("select key, content_type from website_media order by key asc");
+  return {
+    keys: rows.map((row) => row.key),
+    videos: rows.filter((row) => row.content_type.startsWith("video/")).map((row) => row.key),
+  };
+}
+
 export async function mediaKeys(): Promise<string[]> {
-  const rows = await sql<{ key: string }>("select key from website_media order by key asc");
-  return rows.map((row) => row.key);
+  return (await mediaCatalog()).keys;
 }
 
 export async function loadEditor(): Promise<{
   document: SiteDocument;
   hoursShared: boolean;
   photos: string[];
+  videos: string[];
 }> {
-  const [{ document, hoursShared }, photos] = await Promise.all([readDocument(), mediaKeys()]);
-  return { document, hoursShared, photos };
+  const [{ document, hoursShared }, catalog] = await Promise.all([readDocument(), mediaCatalog()]);
+  return { document, hoursShared, photos: catalog.keys, videos: catalog.videos };
 }
 
 export async function saveDocument(input: unknown, updateHoursFaq: boolean): Promise<SiteDocument> {
@@ -467,11 +476,13 @@ export async function saveDocument(input: unknown, updateHoursFaq: boolean): Pro
   return document;
 }
 
-const TYPES = new Map<string, string>([
+const IMAGE_TYPES = new Map<string, string>([
   ["image/jpeg", "image/jpeg"],
   ["image/png", "image/png"],
   ["image/webp", "image/webp"],
 ]);
+
+const VIDEO_BYTES = 4_000_000;
 
 export function sniffImage(bytes: Uint8Array): string | null {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
@@ -492,23 +503,45 @@ export function sniffImage(bytes: Uint8Array): string | null {
   return null;
 }
 
+export function sniffVideo(bytes: Uint8Array): string | null {
+  if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return "video/webm";
+  if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return "video/mp4";
+  return null;
+}
+
+function filmKey(key: string): boolean {
+  return (FILM_KEYS as readonly string[]).includes(key);
+}
+
 export function mediaKeyAllowed(key: string): boolean {
   if ((PHOTO_KEYS as readonly string[]).includes(key) || key === "logo") return true;
   return /^team-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key);
 }
 
-export async function saveMedia(key: string, bytes: Uint8Array, claimedType: string): Promise<void> {
-  if (!mediaKeyAllowed(key)) throw new SiteInputError("That photograph does not belong to a frame on the site.");
-  if (bytes.byteLength > 6_000_000) throw new SiteInputError("Use a photograph under 6 MB.");
-  const sniffed = sniffImage(bytes);
-  const claimed = TYPES.get(claimedType);
-  if (!sniffed || (claimed && claimed !== sniffed)) throw new SiteInputError("Use a JPEG, PNG, or WebP photograph.");
+export async function saveMedia(key: string, bytes: Uint8Array, claimedType: string): Promise<{ video: boolean }> {
+  if (!mediaKeyAllowed(key)) throw new SiteInputError("That file does not belong to a frame on the site.");
+  const image = sniffImage(bytes);
+  const video = filmKey(key) ? sniffVideo(bytes) : null;
+  const sniffed = image ?? video;
+  if (!sniffed) {
+    throw new SiteInputError(filmKey(key) ? "Use a JPEG, PNG, WebP, MP4, or WebM file." : "Use a JPEG, PNG, or WebP photograph.");
+  }
+  const limit = video ? VIDEO_BYTES : 6_000_000;
+  if (bytes.byteLength > limit) {
+    throw new SiteInputError(video ? "Use a video under 4 MB." : "Use a photograph under 6 MB.");
+  }
+  const claimedImage = IMAGE_TYPES.get(claimedType);
+  const claimedVideo = claimedType === "video/mp4" || claimedType === "video/quicktime" || claimedType === "video/webm";
+  if (image && claimedVideo) throw new SiteInputError("That file is a photograph, not a video.");
+  if (video && claimedImage) throw new SiteInputError("That file is a video, not a photograph.");
+  if (image && claimedImage && claimedImage !== image) throw new SiteInputError("Use a JPEG, PNG, or WebP photograph.");
   await sql(
     `insert into website_media (key, content_type, bytes, updated_at)
      values ($1, $2, $3, now())
      on conflict (key) do update set content_type = excluded.content_type, bytes = excluded.bytes, updated_at = now()`,
     [key, sniffed, Buffer.from(bytes)],
   );
+  return { video: Boolean(video) };
 }
 
 export async function deleteMedia(key: string): Promise<void> {
