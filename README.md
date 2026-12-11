@@ -36,7 +36,7 @@ Edits are stored in the same Postgres database as the patient schedule. Set `DAT
 
 Without that database connection, production will not keep a save, and the hosted editor will not start a temporary database. `/admin` still opens and explains that the connection is missing. The public pages fall back to the files in `src/content` if the database cannot be read.
 
-Photographs are stored in that database and served from `/media`. JPEG, PNG, or WebP, up to 6 MB. The home portrait and the appointments block also take an MP4 or WebM video, up to 4 MB. A video plays silently and loops. Replacing a photograph hides the “Photograph to follow” label. The appointments block stays text-only until a photograph or video is uploaded. The logo is a separate upload.
+Photographs are stored in that database and served from `/media`. JPEG, PNG, or WebP, up to 6 MB. The home portrait and the appointments block also take an MP4, MOV, or WebM video, up to 4 MB. An MP4 is the reliable choice. A MOV from a phone is often larger than 4 MB, so export a smaller MP4 when the editor refuses it. A video plays silently and loops. Replacing a photograph hides the “Photograph to follow” label. The appointments block stays text-only until a photograph or video is uploaded. The logo is a separate upload.
 
 ## Update the words
 

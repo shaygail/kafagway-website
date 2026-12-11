@@ -505,7 +505,10 @@ export function sniffImage(bytes: Uint8Array): string | null {
 
 export function sniffVideo(bytes: Uint8Array): string | null {
   if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3) return "video/webm";
-  if (bytes.length >= 12 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70) return "video/mp4";
+  const head = bytes.subarray(0, Math.min(bytes.length, 64));
+  for (let index = 0; index + 4 <= head.length; index += 1) {
+    if (head[index] === 0x66 && head[index + 1] === 0x74 && head[index + 2] === 0x79 && head[index + 3] === 0x70) return "video/mp4";
+  }
   return null;
 }
 
@@ -524,11 +527,11 @@ export async function saveMedia(key: string, bytes: Uint8Array, claimedType: str
   const video = filmKey(key) ? sniffVideo(bytes) : null;
   const sniffed = image ?? video;
   if (!sniffed) {
-    throw new SiteInputError(filmKey(key) ? "Use a JPEG, PNG, WebP, MP4, or WebM file." : "Use a JPEG, PNG, or WebP photograph.");
+    throw new SiteInputError(filmKey(key) ? "Use a JPEG, PNG, WebP, MP4, MOV, or WebM file." : "Use a JPEG, PNG, or WebP photograph.");
   }
   const limit = video ? VIDEO_BYTES : 6_000_000;
   if (bytes.byteLength > limit) {
-    throw new SiteInputError(video ? "Use a video under 4 MB." : "Use a photograph under 6 MB.");
+    throw new SiteInputError(video ? "Use an MP4 under 4 MB. A MOV from a phone is often larger than that." : "Use a photograph under 6 MB.");
   }
   const claimedImage = IMAGE_TYPES.get(claimedType);
   const claimedVideo = claimedType === "video/mp4" || claimedType === "video/quicktime" || claimedType === "video/webm";

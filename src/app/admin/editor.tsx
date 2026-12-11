@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   DAY_NAMES,
@@ -134,6 +134,12 @@ function PhotoControl({
 
   async function upload(file: File | null) {
     if (!file) return;
+    const filmFile = file.type.startsWith("video/") || /\.(mp4|mov|webm)$/i.test(file.name);
+    if (filmFile && file.size > 4_000_000) {
+      const size = (file.size / 1_000_000).toFixed(1);
+      setMessage(`This video is ${size} MB. Export an MP4 under 4 MB. A .mov from a phone is usually larger than that.`);
+      return;
+    }
     setPending(true);
     setMessage(null);
     const body = new FormData();
@@ -173,14 +179,14 @@ function PhotoControl({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`/media/${frame}?t=${frame}`} alt="" className="h-36 w-full object-cover" />
       ) : (
-        <p className="text-sm text-brown">{film ? "Photograph or video to follow" : "Photograph to follow"}</p>
+        <p className="text-sm text-brown">{film ? "Photograph or video to follow. Use an MP4, or a MOV under 4 MB." : "Photograph to follow"}</p>
       )}
       {showAlt ? <Field label="Description for someone who cannot see the photograph" value={alt} onChange={onAlt} /> : null}
       <label className="block text-sm">
         <span className="text-brown">Replace</span>
         <input
           type="file"
-          accept={film ? "image/jpeg,image/png,image/webp,video/mp4,video/webm" : "image/jpeg,image/png,image/webp"}
+          accept={film ? "image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" : "image/jpeg,image/png,image/webp"}
           className="mt-1 block w-full text-sm"
           disabled={pending}
           onChange={(event) => {
@@ -197,6 +203,28 @@ function PhotoControl({
       ) : null}
       {message ? <p className="text-sm text-brown">{message}</p> : null}
     </fieldset>
+  );
+}
+
+function PagePart({
+  place,
+  dark = false,
+  preview,
+  children,
+}: {
+  place: string;
+  dark?: boolean;
+  preview: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border border-ink/15">
+      <div className={dark ? "bg-ink p-4 text-paper sm:p-5" : "bg-neutral/70 p-4 text-ink sm:p-5"}>
+        <p className="text-[0.65rem] font-semibold tracking-[0.16em] text-red uppercase">{place}</p>
+        <div className="mt-3">{preview}</div>
+      </div>
+      <div className="space-y-4 p-4">{children}</div>
+    </section>
   );
 }
 
@@ -529,7 +557,7 @@ export function Editor({
         {section === "photos" ? (
           <div className="space-y-4">
             <p className="text-sm text-brown">
-              The home portrait and the appointments block take a photograph or a video. A video needs to be MP4 or WebM, under 4 MB. It plays silently and loops. The logo is separate so a treatment photograph is not used in its place by mistake.
+              The home portrait and the appointments block take a photograph or a video. Use an MP4 under 4 MB. A .mov from a phone is accepted only when it is under 4 MB, and it is often larger, so export an MP4 if it will not add. The video plays silently and loops. The same upload is also on the Home tab, next to a picture of that part of the page. The logo is separate so a treatment photograph is not used in its place by mistake.
             </p>
             <PhotoControl
               frame="logo"
@@ -556,42 +584,158 @@ export function Editor({
         ) : null}
 
         {section === "home" ? (
-          <div className="space-y-4">
-            <Field label="Eyebrow" value={doc.home.hero.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, eyebrow } } })} />
-            <Field label="Headline" value={doc.home.hero.headline} onChange={(headline) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, headline } } })} />
-            <Field label="Supporting line" value={doc.home.hero.supporting} onChange={(supporting) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, supporting } } })} area />
-            <Field label="Smaller line under the buttons" value={doc.home.hero.originalHeadline} onChange={(originalHeadline) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, originalHeadline } } })} />
-            <Field label="First button" value={doc.home.hero.primaryCta} onChange={(primaryCta) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, primaryCta } } })} />
-            <Field label="Second button" value={doc.home.hero.secondaryCta} onChange={(secondaryCta) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, secondaryCta } } })} />
-            <Field label="Introduction eyebrow" value={doc.home.introduction.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, introduction: { ...doc.home.introduction, eyebrow } } })} />
-            <Field label="Introduction headline" value={doc.home.introduction.headline} onChange={(headline) => patch({ home: { ...doc.home, introduction: { ...doc.home.introduction, headline } } })} />
-            <Field label="Introduction" value={doc.home.introduction.body} onChange={(body) => patch({ home: { ...doc.home, introduction: { ...doc.home.introduction, body } } })} area />
-            <Field label="Services eyebrow" value={doc.home.services.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, services: { ...doc.home.services, eyebrow } } })} />
-            <Field label="Services headline" value={doc.home.services.headline} onChange={(headline) => patch({ home: { ...doc.home, services: { ...doc.home.services, headline } } })} />
-            <Field label="Services introduction" value={doc.home.services.intro} onChange={(intro) => patch({ home: { ...doc.home, services: { ...doc.home.services, intro } } })} area />
-            <Field label="Why eyebrow" value={doc.home.why.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, why: { ...doc.home.why, eyebrow } } })} />
-            <Field label="Why headline" value={doc.home.why.headline} onChange={(headline) => patch({ home: { ...doc.home, why: { ...doc.home.why, headline } } })} />
-            <Pieces
-              items={doc.home.why.pillars}
-              onChange={(pillars) => patch({ home: { ...doc.home, why: { ...doc.home.why, pillars } } })}
-              addLabel="Add a point"
-            />
-            <Field label="Visit steps eyebrow" value={doc.home.journey.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, eyebrow } } })} />
-            <Field label="Visit steps headline" value={doc.home.journey.headline} onChange={(headline) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, headline } } })} />
-            <Field label="Visit steps note" value={doc.home.journey.note} onChange={(note) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, note } } })} area />
-            <Pieces
-              items={doc.home.journey.steps}
-              onChange={(steps) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, steps } } })}
-              addLabel="Add a step"
-            />
-            <Field label="Closing eyebrow" value={doc.home.closing.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, eyebrow } } })} />
-            <Field label="Closing headline" value={doc.home.closing.headline} onChange={(headline) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, headline } } })} />
-            <Field label="Closing invitation" value={doc.home.closing.body} onChange={(body) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, body } } })} area />
-            <Field label="Closing button" value={doc.home.closing.cta} onChange={(cta) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, cta } } })} />
-            <Field label="Location eyebrow" value={doc.home.location.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, location: { ...doc.home.location, eyebrow } } })} />
-            <Field label="Location headline" value={doc.home.location.headline} onChange={(headline) => patch({ home: { ...doc.home, location: { ...doc.home.location, headline } } })} />
-            <Field label="Location button" value={doc.home.location.cta} onChange={(cta) => patch({ home: { ...doc.home, location: { ...doc.home.location, cta } } })} />
-            <Field label="Directions button" value={doc.home.location.directions} onChange={(directions) => patch({ home: { ...doc.home, location: { ...doc.home.location, directions } } })} />
+          <div className="space-y-8">
+            <PagePart
+              place="Top of the homepage"
+              dark
+              preview={
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1.15fr)_minmax(8rem,0.7fr)]">
+                  <div>
+                    <p className="text-[0.65rem] tracking-[0.14em] uppercase opacity-70">{doc.home.hero.eyebrow}</p>
+                    <p className="mt-2 font-display text-3xl leading-none tracking-[-0.04em]">{doc.home.hero.headline}</p>
+                    <p className="mt-2 max-w-md text-xs leading-relaxed text-paper/75">{doc.home.hero.supporting}</p>
+                    <div className="mt-3 flex flex-wrap gap-2 text-[0.7rem]">
+                      <span className="bg-red px-2 py-1">{doc.home.hero.primaryCta}</span>
+                      <span className="border border-white/30 px-2 py-1">{doc.home.hero.secondaryCta}</span>
+                    </div>
+                    <p className="mt-2 text-[0.7rem] text-paper/60">{doc.home.hero.originalHeadline}</p>
+                  </div>
+                  <div className="grid min-h-32 place-items-center border border-white/30 bg-neutral/15 px-3 text-center text-[0.65rem] tracking-[0.12em] uppercase">
+                    Photograph or video
+                  </div>
+                </div>
+              }
+            >
+              <Field label="Eyebrow" value={doc.home.hero.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, eyebrow } } })} />
+              <Field label="Headline" value={doc.home.hero.headline} onChange={(headline) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, headline } } })} />
+              <Field label="Supporting line" value={doc.home.hero.supporting} onChange={(supporting) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, supporting } } })} area />
+              <Field label="Smaller line under the buttons" value={doc.home.hero.originalHeadline} onChange={(originalHeadline) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, originalHeadline } } })} />
+              <Field label="First button" value={doc.home.hero.primaryCta} onChange={(primaryCta) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, primaryCta } } })} />
+              <Field label="Second button" value={doc.home.hero.secondaryCta} onChange={(secondaryCta) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, secondaryCta } } })} />
+              <PhotoControl
+                frame="heroDental"
+                label="The frame on the right of this part"
+                alt={doc.alts.heroDental ?? ""}
+                uploaded={uploaded.has("heroDental")}
+                video={films.has("heroDental")}
+                film
+                onAlt={(value) => patch({ alts: { ...doc.alts, heroDental: value } })}
+                onDone={markMedia}
+              />
+            </PagePart>
+            <PagePart
+              place="Introduction, under the top"
+              preview={
+                <div>
+                  <p className="text-[0.65rem] tracking-[0.14em] uppercase text-brown">{doc.home.introduction.eyebrow}</p>
+                  <p className="mt-2 font-display text-2xl leading-none tracking-[-0.04em]">{doc.home.introduction.headline}</p>
+                  <p className="mt-2 max-w-md text-xs leading-relaxed text-brown">{doc.home.introduction.body}</p>
+                </div>
+              }
+            >
+              <Field label="Introduction eyebrow" value={doc.home.introduction.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, introduction: { ...doc.home.introduction, eyebrow } } })} />
+              <Field label="Introduction headline" value={doc.home.introduction.headline} onChange={(headline) => patch({ home: { ...doc.home, introduction: { ...doc.home.introduction, headline } } })} />
+              <Field label="Introduction" value={doc.home.introduction.body} onChange={(body) => patch({ home: { ...doc.home, introduction: { ...doc.home.introduction, body } } })} area />
+            </PagePart>
+            <PagePart
+              place="Services strip"
+              preview={
+                <div>
+                  <p className="text-[0.65rem] tracking-[0.14em] uppercase text-brown">{doc.home.services.eyebrow}</p>
+                  <p className="mt-2 font-display text-2xl leading-none tracking-[-0.04em]">{doc.home.services.headline}</p>
+                  <p className="mt-2 max-w-md text-xs leading-relaxed text-brown">{doc.home.services.intro}</p>
+                </div>
+              }
+            >
+              <Field label="Services eyebrow" value={doc.home.services.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, services: { ...doc.home.services, eyebrow } } })} />
+              <Field label="Services headline" value={doc.home.services.headline} onChange={(headline) => patch({ home: { ...doc.home, services: { ...doc.home.services, headline } } })} />
+              <Field label="Services introduction" value={doc.home.services.intro} onChange={(intro) => patch({ home: { ...doc.home, services: { ...doc.home.services, intro } } })} area />
+            </PagePart>
+            <PagePart
+              place="Why patients choose the clinic"
+              preview={
+                <div>
+                  <p className="text-[0.65rem] tracking-[0.14em] uppercase text-brown">{doc.home.why.eyebrow}</p>
+                  <p className="mt-2 font-display text-2xl leading-none tracking-[-0.04em]">{doc.home.why.headline}</p>
+                </div>
+              }
+            >
+              <Field label="Why eyebrow" value={doc.home.why.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, why: { ...doc.home.why, eyebrow } } })} />
+              <Field label="Why headline" value={doc.home.why.headline} onChange={(headline) => patch({ home: { ...doc.home, why: { ...doc.home.why, headline } } })} />
+              <Pieces
+                items={doc.home.why.pillars}
+                onChange={(pillars) => patch({ home: { ...doc.home, why: { ...doc.home.why, pillars } } })}
+                addLabel="Add a point"
+              />
+            </PagePart>
+            <PagePart
+              place="Visit steps"
+              preview={
+                <div>
+                  <p className="text-[0.65rem] tracking-[0.14em] uppercase text-brown">{doc.home.journey.eyebrow}</p>
+                  <p className="mt-2 font-display text-2xl leading-none tracking-[-0.04em]">{doc.home.journey.headline}</p>
+                  <p className="mt-2 max-w-md text-xs leading-relaxed text-brown">{doc.home.journey.note}</p>
+                </div>
+              }
+            >
+              <Field label="Visit steps eyebrow" value={doc.home.journey.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, eyebrow } } })} />
+              <Field label="Visit steps headline" value={doc.home.journey.headline} onChange={(headline) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, headline } } })} />
+              <Field label="Visit steps note" value={doc.home.journey.note} onChange={(note) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, note } } })} area />
+              <Pieces
+                items={doc.home.journey.steps}
+                onChange={(steps) => patch({ home: { ...doc.home, journey: { ...doc.home.journey, steps } } })}
+                addLabel="Add a step"
+              />
+            </PagePart>
+            <PagePart
+              place="Appointments, near the bottom of the homepage"
+              dark
+              preview={
+                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(7rem,0.55fr)]">
+                  <div>
+                    <p className="text-[0.65rem] tracking-[0.14em] text-red uppercase">{doc.home.closing.eyebrow}</p>
+                    <p className="mt-2 font-display text-3xl leading-none tracking-[-0.04em]">{doc.home.closing.headline}</p>
+                    <p className="mt-2 max-w-md text-xs leading-relaxed text-paper/75">{doc.home.closing.body}</p>
+                    <p className="mt-3 inline-block bg-red px-2 py-1 text-[0.7rem]">{doc.home.closing.cta}</p>
+                  </div>
+                  <div className="grid min-h-28 place-items-center border border-white/30 px-3 text-center text-[0.65rem] tracking-[0.12em] uppercase">
+                    Photograph or video
+                  </div>
+                </div>
+              }
+            >
+              <Field label="Closing eyebrow" value={doc.home.closing.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, eyebrow } } })} />
+              <Field label="Closing headline" value={doc.home.closing.headline} onChange={(headline) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, headline } } })} />
+              <Field label="Closing invitation" value={doc.home.closing.body} onChange={(body) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, body } } })} area />
+              <Field label="Closing button" value={doc.home.closing.cta} onChange={(cta) => patch({ home: { ...doc.home, closing: { ...doc.home.closing, cta } } })} />
+              <PhotoControl
+                frame="closingVisit"
+                label="The frame beside this part"
+                alt={doc.alts.closingVisit ?? ""}
+                uploaded={uploaded.has("closingVisit")}
+                video={films.has("closingVisit")}
+                film
+                onAlt={(value) => patch({ alts: { ...doc.alts, closingVisit: value } })}
+                onDone={markMedia}
+              />
+            </PagePart>
+            <PagePart
+              place="Map and address band"
+              preview={
+                <div>
+                  <p className="text-[0.65rem] tracking-[0.14em] uppercase text-brown">{doc.home.location.eyebrow}</p>
+                  <p className="mt-2 font-display text-2xl leading-none tracking-[-0.04em]">{doc.home.location.headline}</p>
+                  <p className="mt-3 text-[0.7rem]">
+                    {doc.home.location.cta} · {doc.home.location.directions}
+                  </p>
+                </div>
+              }
+            >
+              <Field label="Location eyebrow" value={doc.home.location.eyebrow} onChange={(eyebrow) => patch({ home: { ...doc.home, location: { ...doc.home.location, eyebrow } } })} />
+              <Field label="Location headline" value={doc.home.location.headline} onChange={(headline) => patch({ home: { ...doc.home, location: { ...doc.home.location, headline } } })} />
+              <Field label="Location button" value={doc.home.location.cta} onChange={(cta) => patch({ home: { ...doc.home, location: { ...doc.home.location, cta } } })} />
+              <Field label="Directions button" value={doc.home.location.directions} onChange={(directions) => patch({ home: { ...doc.home, location: { ...doc.home.location, directions } } })} />
+            </PagePart>
           </div>
         ) : null}
 
