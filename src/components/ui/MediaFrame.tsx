@@ -7,6 +7,22 @@ import { useSite } from "@/components/site/SiteProvider";
 import type { AssetKey } from "@/content/assets";
 import { cn } from "@/lib/cn";
 
+function LoopVideo({ image }: { image: AssetKey }) {
+  const asset = useSite().assets[image];
+  const reduce = useReducedMotion();
+  return (
+    <video
+      src={asset.src}
+      className="h-full w-full object-cover"
+      autoPlay={!reduce}
+      muted
+      loop
+      playsInline
+      aria-label={asset.alt}
+    />
+  );
+}
+
 function StillImage({
   image,
   priority,
@@ -130,7 +146,11 @@ export function MediaFrame({
         className,
       )}
     >
-      {parallax ? (
+      {asset.video ? (
+        <div className="absolute inset-0">
+          <LoopVideo image={image} />
+        </div>
+      ) : parallax ? (
         <ParallaxImage image={image} priority={priority} sizes={sizes} entrance={entrance} />
       ) : entrance ? (
         <RevealedImage image={image} priority={priority} sizes={sizes} />

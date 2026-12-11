@@ -26,14 +26,14 @@ export async function POST(request: Request) {
   if (!(file instanceof File)) return NextResponse.json({ error: "Choose a photograph." }, { status: 400 });
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    await saveMedia(key, bytes, file.type);
+    const saved = await saveMedia(key, bytes, file.type);
+    revalidateTag("site-content", { expire: 0 });
+    return NextResponse.json({ ok: true, video: saved.video });
   } catch (error) {
     const message = error instanceof SiteInputError ? error.message : "The photograph could not be saved.";
     const status = error instanceof SiteInputError ? 400 : 500;
     return NextResponse.json({ error: message }, { status });
   }
-  revalidateTag("site-content", { expire: 0 });
-  return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request) {
