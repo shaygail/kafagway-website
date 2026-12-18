@@ -121,6 +121,50 @@ function RowActions({
   );
 }
 
+async function uploadWhole(frame: string, file: File): Promise<{ ok: true; video: boolean } | { ok: false; error: string }> {
+  const body = new FormData();
+  body.set("key", frame);
+  body.set("file", file);
+  const response = await fetch("/api/admin/media", { method: "POST", body });
+  const payload = (await response.json().catch(() => ({}))) as { error?: string; video?: boolean };
+  if (!response.ok) return { ok: false, error: payload.error ?? "Could not save the file." };
+  return { ok: true, video: Boolean(payload.video) };
+}
+
+async function uploadInPieces(
+  frame: string,
+  file: File,
+  onProgress: (message: string) => void,
+): Promise<{ ok: true; video: boolean } | { ok: false; error: string }> {
+  const started = await fetch("/api/admin/media/chunk", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "start", key: frame, size: file.size }),
+  });
+  const startPayload = (await started.json().catch(() => ({}))) as { id?: string; error?: string };
+  if (!started.ok || !startPayload.id) return { ok: false, error: startPayload.error ?? "Could not start the upload." };
+  const piece = 1_200_000;
+  const total = Math.ceil(file.size / piece);
+  for (let index = 0; index < total; index += 1) {
+    onProgress(`Uploading the video… part ${index + 1} of ${total}`);
+    const body = new FormData();
+    body.set("id", startPayload.id);
+    body.set("index", String(index));
+    body.set("file", file.slice(index * piece, Math.min(file.size, (index + 1) * piece)));
+    const response = await fetch("/api/admin/media/chunk", { method: "POST", body });
+    const payload = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) return { ok: false, error: payload.error ?? "Could not save the file." };
+  }
+  const finished = await fetch("/api/admin/media/chunk", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "finish", id: startPayload.id }),
+  });
+  const finishPayload = (await finished.json().catch(() => ({}))) as { error?: string; video?: boolean };
+  if (!finished.ok) return { ok: false, error: finishPayload.error ?? "Could not save the file." };
+  return { ok: true, video: Boolean(finishPayload.video) };
+}
+
 function PhotoControl({
   frame,
   label,
@@ -149,25 +193,21 @@ function PhotoControl({
   async function upload(file: File | null) {
     if (!file) return;
     const filmFile = file.type.startsWith("video/") || /\.(mp4|mov|webm)$/i.test(file.name);
-    if (filmFile && file.size > 4_000_000) {
+    if (filmFile && file.size > 25_000_000) {
       const size = (file.size / 1_000_000).toFixed(1);
-      setMessage(`This video is ${size} MB. Export an MP4 under 4 MB. A .mov from a phone is usually larger than that.`);
+      setMessage(`This video is ${size} MB. Use a clip under 25 MB. An MP4 is the reliable choice.`);
       return;
     }
     setPending(true);
-    setMessage(null);
-    const body = new FormData();
-    body.set("key", frame);
-    body.set("file", file);
-    const response = await fetch("/api/admin/media", { method: "POST", body });
-    const payload = (await response.json().catch(() => ({}))) as { error?: string; video?: boolean };
+    setMessage(filmFile ? "Uploading the video…" : null);
+    const response = file.size > 3_000_000 ? await uploadInPieces(frame, file, setMessage) : await uploadWhole(frame, file);
     setPending(false);
     if (!response.ok) {
-      setMessage(payload.error ?? "Could not save the file.");
+      setMessage(response.error);
       return;
     }
-    onDone(frame, true, Boolean(payload.video));
-    setMessage(payload.video ? "Video saved." : "Photograph saved.");
+    onDone(frame, true, response.video);
+    setMessage(response.video ? "Video saved." : "Photograph saved.");
   }
 
   async function remove() {
@@ -193,7 +233,7 @@ function PhotoControl({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`/media/${frame}?t=${frame}`} alt="" className="h-36 w-full object-cover" />
       ) : (
-        <p className="text-sm text-brown">{film ? "Photograph or video to follow. Use an MP4, or a MOV under 4 MB." : "Photograph to follow"}</p>
+        <p className="text-sm text-brown">{film ? "Photograph or video to follow. MP4, MOV, or WebM, up to 25 MB." : "Photograph to follow"}</p>
       )}
       {showAlt ? <Field label="Description for someone who cannot see the photograph" value={alt} onChange={onAlt} /> : null}
       <label className="block text-sm">
@@ -579,7 +619,7 @@ export function Editor({
         {section === "photos" ? (
           <div className="space-y-4">
             <p className="text-sm text-brown">
-              The home portrait and the appointments block take a photograph or a video. Use an MP4 under 4 MB. A .mov from a phone is accepted only when it is under 4 MB, and it is often larger, so export an MP4 if it will not add. The video plays silently and loops. The same upload is also on the Home tab, next to a picture of that part of the page. The logo is separate so a treatment photograph is not used in its place by mistake.
+              The home portrait and the appointments block take a photograph or a video. Use an MP4, MOV, or WebM up to 25 MB. An MP4 is the reliable choice. The video plays silently and loops. The same upload is also on the Homepage, next to a picture of that part of the page. The logo is separate so a treatment photograph is not used in its place by mistake.
             </p>
             <PhotoControl
               frame="logo"
