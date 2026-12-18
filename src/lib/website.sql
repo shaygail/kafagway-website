@@ -25,7 +25,23 @@ create table if not exists website_login_attempts (
 
 create index if not exists website_login_attempts_at_idx on website_login_attempts (at);
 
+create table if not exists website_media_uploads (
+  id text primary key,
+  key text not null,
+  byte_size integer not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists website_media_chunks (
+  upload_id text not null,
+  idx integer not null,
+  bytes bytea not null,
+  primary key (upload_id, idx)
+);
+
 alter table website_content enable row level security;
 alter table website_media enable row level security;
 alter table website_sessions enable row level security;
 alter table website_login_attempts enable row level security;
+alter table website_media_uploads enable row level security;
+alter table website_media_chunks enable row level security;

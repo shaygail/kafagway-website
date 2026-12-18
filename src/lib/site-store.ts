@@ -482,7 +482,8 @@ const IMAGE_TYPES = new Map<string, string>([
   ["image/webp", "image/webp"],
 ]);
 
-const VIDEO_BYTES = 4_000_000;
+export const VIDEO_BYTES = 25_000_000;
+export const PHOTO_BYTES = 6_000_000;
 
 export function sniffImage(bytes: Uint8Array): string | null {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
@@ -529,9 +530,9 @@ export async function saveMedia(key: string, bytes: Uint8Array, claimedType: str
   if (!sniffed) {
     throw new SiteInputError(filmKey(key) ? "Use a JPEG, PNG, WebP, MP4, MOV, or WebM file." : "Use a JPEG, PNG, or WebP photograph.");
   }
-  const limit = video ? VIDEO_BYTES : 6_000_000;
+  const limit = video ? VIDEO_BYTES : PHOTO_BYTES;
   if (bytes.byteLength > limit) {
-    throw new SiteInputError(video ? "Use an MP4 under 4 MB. A MOV from a phone is often larger than that." : "Use a photograph under 6 MB.");
+    throw new SiteInputError(video ? "Use a video under 25 MB. An MP4 is the reliable choice." : "Use a photograph under 6 MB.");
   }
   const claimedImage = IMAGE_TYPES.get(claimedType);
   const claimedVideo = claimedType === "video/mp4" || claimedType === "video/quicktime" || claimedType === "video/webm";
