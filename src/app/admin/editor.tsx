@@ -188,7 +188,7 @@ function PhotoControl({
     <fieldset className="space-y-3 border border-ink/10 p-4">
       <legend className="px-1 text-sm font-medium">{label}</legend>
       {uploaded && video ? (
-        <video src={`/media/${frame}`} muted playsInline controls className="h-36 w-full bg-ink object-cover" />
+        <video src={`/media/${frame}`} muted playsInline controls className="aspect-[4/5] max-h-[28rem] w-full max-w-sm bg-ink object-cover" />
       ) : uploaded ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`/media/${frame}?t=${frame}`} alt="" className="h-36 w-full object-cover" />

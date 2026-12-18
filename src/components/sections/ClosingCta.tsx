@@ -10,7 +10,7 @@ export async function ClosingCta() {
   return (
     <section className="bg-ink py-[clamp(5rem,12vw,10rem)] text-paper" aria-labelledby="closing-heading">
       <div className="shell">
-        <div className={film ? "grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(18rem,0.85fr)] lg:gap-16" : undefined}>
+        <div className={film ? "grid items-center gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(22rem,1.1fr)] lg:gap-14" : undefined}>
           <Reveal>
             <p className="eyebrow text-red">{copy.eyebrow}</p>
             <h2 id="closing-heading" className="display mt-6 max-w-[12ch]">
@@ -27,8 +27,8 @@ export async function ClosingCta() {
             <MediaFrame
               image="closingVisit"
               label={false}
-              className="aspect-[4/5] border border-white/25"
-              sizes="(min-width: 1024px) 36vw, 100vw"
+              className="aspect-[4/5] min-h-[22rem] border border-white/25 lg:min-h-[32rem]"
+              sizes="(min-width: 1024px) 48vw, 100vw"
             />
           ) : null}
         </div>
