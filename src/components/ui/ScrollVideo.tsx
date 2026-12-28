@@ -1,7 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import type { Asset } from "@/content/assets";
 import { cn } from "@/lib/cn";
+
+const PHONE = "(max-width: 767px)";
 
 const StageContext = createContext<React.RefObject<HTMLDivElement | null> | null>(null);
 
@@ -23,7 +27,8 @@ export function ScrollStage({ children }: { children: React.ReactNode }) {
 }
 
 /** A silent video whose position follows the scroll through the surrounding ScrollStage. */
-export function ScrollVideo({ src, label }: { src: string; label: string }) {
+export function ScrollVideo({ asset }: { asset: Asset }) {
+  const { src, phoneSrc, poster, alt } = asset;
   const stage = useContext(StageContext);
   const streamed = useRef<HTMLVideoElement>(null);
   const local = useRef<HTMLVideoElement>(null);
@@ -36,7 +41,7 @@ export function ScrollVideo({ src, label }: { src: string; label: string }) {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const abort = new AbortController();
     let url: string | null = null;
-    fetch(src, { signal: abort.signal })
+    fetch(phoneSrc && window.matchMedia(PHONE).matches ? phoneSrc : src, { signal: abort.signal })
       .then((response) => {
         if (!response.ok) throw new Error("Video unavailable");
         return response.blob();
@@ -53,7 +58,7 @@ export function ScrollVideo({ src, label }: { src: string; label: string }) {
       setLocalSrc(null);
       setReady(false);
     };
-  }, [src]);
+  }, [src, phoneSrc]);
 
   useEffect(() => {
     const track = stage?.current;
@@ -110,10 +115,16 @@ export function ScrollVideo({ src, label }: { src: string; label: string }) {
     setReady(true);
   };
 
-  const frameClass = "absolute inset-0 h-full w-full object-cover";
+  // Where the wide clip is cropped, keep the part the phone crop shows.
+  const wide = phoneSrc ? "object-[65%_50%]" : "";
+  const frameClass = cn("absolute inset-0 h-full w-full object-cover", wide, phoneSrc && "max-md:object-center");
   return (
     <>
-      <video ref={streamed} src={`${src}#t=0.001`} className={frameClass} preload="metadata" muted playsInline aria-label={label} />
+      {poster ? <Image src={poster} alt="" fill priority sizes="100vw" className={cn("object-cover", wide)} /> : null}
+      <video ref={streamed} className={frameClass} preload="metadata" muted playsInline aria-label={alt}>
+        {phoneSrc ? <source src={`${phoneSrc}#t=0.001`} media={PHONE} /> : null}
+        <source src={`${src}#t=0.001`} />
+      </video>
       {localSrc ? (
         <video
           ref={local}

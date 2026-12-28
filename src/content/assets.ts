@@ -1,7 +1,7 @@
 /**
  * Replace a photograph by swapping the file at `src` and setting `placeholder` to false.
  * Components read this manifest only — they do not hard-code image paths.
- * Every image shipped with the redesign is a generated placeholder, not a clinic photograph.
+ * The homepage video is the clinic's own. The photographs are generated placeholders.
  */
 export type Asset = {
   src: string;
@@ -11,15 +11,22 @@ export type Asset = {
   placeholder: boolean;
   /** Uploaded file is a video. Photographs leave this unset. */
   video?: boolean;
+  /** A tighter crop of the video for phones. */
+  phoneSrc?: string;
+  /** The video's first frame, shown while it loads. */
+  poster?: string;
 };
 
 export const assets = {
   heroDental: {
-    src: "/images/hero-dental.webp",
-    alt: "Placeholder portrait for the homepage. A clinic photograph has not been supplied.",
-    width: 1400,
-    height: 1800,
-    placeholder: true,
+    src: "/videos/clinic-reception.mp4",
+    phoneSrc: "/videos/clinic-reception-phone.mp4",
+    poster: "/images/clinic-reception.webp",
+    alt: "A slow look across the clinic reception, ending on the Kafagway Dental Center sign.",
+    width: 1280,
+    height: 720,
+    placeholder: false,
+    video: true,
   },
   clinicInterior: {
     src: "/images/clinic-interior.webp",

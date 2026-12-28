@@ -55,6 +55,8 @@ The files below are the fallback when the database has no saved copy. The editor
 
 ## Replace photographs and the logo
 
+The homepage video is the clinic’s own: `public/videos/clinic-reception.mp4`, a phone crop beside it, and its first frame at `public/images/clinic-reception.webp`. A replacement scrolls smoothly when it has a keyframe every few frames (`ffmpeg -g 5 -bf 0`). A video fills the first screen behind the headline. A photograph uploaded there sits in a frame beside it.
+
 Every photograph shipped here is a generated placeholder. Each frame is labelled “Photograph to follow”.
 
 1. Put the new file at the path in `src/content/assets.ts`, or change `src` to the new path.
@@ -63,7 +65,7 @@ Every photograph shipped here is a generated placeholder. Each frame is labelled
 
 Files:
 
-- `public/images/hero-dental.webp`
+- `public/images/hero-dental.webp` (appointments block)
 - `public/images/clinic-interior.webp`
 - `public/images/clinic-team.webp`
 - `public/images/about-clinic.webp`
