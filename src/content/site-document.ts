@@ -468,11 +468,14 @@ export function toPublic(doc: SiteDocument, uploaded: ReadonlySet<string>, video
   const visible = <T extends { hidden: boolean }>(items: T[]) => items.filter((item) => !item.hidden);
   const assets = {} as Record<AssetKey, Asset>;
   for (const key of Object.keys(stock) as AssetKey[]) {
-    const base = stock[key];
-    const alt = doc.alts[key] || base.alt;
+    const base: Asset = stock[key];
+    const saved = doc.alts[key];
+    // A description saved while the frame was a placeholder does not describe the real picture.
+    const stale = !base.placeholder && !uploaded.has(key) && saved?.startsWith("Placeholder");
+    const alt = saved && !stale ? saved : base.alt;
     assets[key] = uploaded.has(key)
       ? { src: `/media/${key}`, alt, width: base.width, height: base.height, placeholder: false, video: videos.has(key) }
-      : { ...base, alt, video: false };
+      : { ...base, alt, video: base.video ?? false };
   }
   const services = visible(doc.services).map((service, index) => ({
     id: service.id,

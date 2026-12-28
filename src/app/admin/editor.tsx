@@ -26,7 +26,7 @@ const sections = [
 
 const picturePlaces: Record<string, string> = {
   logo: "The mark in the top corner of every page",
-  heroDental: "Homepage, the large picture beside the first headline",
+  heroDental: "Homepage, the video behind the first headline",
   closingVisit: "Homepage, beside “Your next smile starts here.”",
   aboutClinic: "Homepage, beside the short note about the clinic",
   clinicInterior: "Homepage, beside the address",
@@ -221,7 +221,7 @@ function PhotoControl({
       return;
     }
     onDone(frame, false, false);
-    setMessage("The frame is a placeholder again.");
+    setMessage(frame === "heroDental" ? "The reception video is showing again." : "The frame is a placeholder again.");
   }
 
   return (
@@ -232,6 +232,8 @@ function PhotoControl({
       ) : uploaded ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={`/media/${frame}?t=${frame}`} alt="" className="h-36 w-full object-cover" />
+      ) : frame === "heroDental" ? (
+        <p className="text-sm text-brown">The reception video that came with the website is showing. Upload a photograph or video here to replace it. MP4, MOV, or WebM, up to 25 MB.</p>
       ) : (
         <p className="text-sm text-brown">{film ? "Photograph or video to follow. MP4, MOV, or WebM, up to 25 MB." : "Photograph to follow"}</p>
       )}
@@ -619,7 +621,7 @@ export function Editor({
         {section === "photos" ? (
           <div className="space-y-4">
             <p className="text-sm text-brown">
-              The home portrait and the appointments block take a photograph or a video. Use an MP4, MOV, or WebM up to 25 MB. An MP4 is the reliable choice. The video plays silently and loops. The same upload is also on the Homepage, next to a picture of that part of the page. The logo is separate so a treatment photograph is not used in its place by mistake.
+              The home portrait and the appointments block take a photograph or a video. Use an MP4, MOV, or WebM up to 25 MB. An MP4 is the reliable choice. Videos are silent. The home video moves as a visitor scrolls, and the appointments video loops. The same upload is also on the Homepage, next to a picture of that part of the page. The logo is separate so a treatment photograph is not used in its place by mistake.
             </p>
             <PhotoControl
               frame="logo"
@@ -676,7 +678,7 @@ export function Editor({
               <Field label="Second button" value={doc.home.hero.secondaryCta} onChange={(secondaryCta) => patch({ home: { ...doc.home, hero: { ...doc.home.hero, secondaryCta } } })} />
               <PhotoControl
                 frame="heroDental"
-                label="The frame on the right of this part"
+                label="The video behind this part"
                 alt={doc.alts.heroDental ?? ""}
                 uploaded={uploaded.has("heroDental")}
                 video={films.has("heroDental")}

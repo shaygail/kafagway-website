@@ -36,7 +36,7 @@ Edits are stored in the same Postgres database as the patient schedule. Set `DAT
 
 Without that database connection, production will not keep a save, and the hosted editor will not start a temporary database. `/admin` still opens and explains that the connection is missing. The public pages fall back to the files in `src/content` if the database cannot be read.
 
-Photographs are stored in that database and served from `/media`. JPEG, PNG, or WebP, up to 6 MB. The home portrait and the appointments block also take an MP4, MOV, or WebM video, up to 25 MB. An MP4 is the reliable choice. A video plays silently and loops. Replacing a photograph hides the “Photograph to follow” label. The appointments block stays text-only until a photograph or video is uploaded. The logo is a separate upload.
+Photographs are stored in that database and served from `/media`. JPEG, PNG, or WebP, up to 6 MB. The home portrait and the appointments block also take an MP4, MOV, or WebM video, up to 25 MB. An MP4 is the reliable choice. Videos are silent. The home portrait video is tied to the scroll: it plays forward on the way down and back on the way up. The appointments video loops. Replacing a photograph hides the “Photograph to follow” label. The appointments block stays text-only until a photograph or video is uploaded. The logo is a separate upload.
 
 ## Update the words
 
@@ -55,6 +55,8 @@ The files below are the fallback when the database has no saved copy. The editor
 
 ## Replace photographs and the logo
 
+The homepage video is the clinic’s own: `public/videos/clinic-reception.mp4`, a phone crop beside it, and its first frame at `public/images/clinic-reception.webp`. A replacement scrolls smoothly when it has a keyframe every few frames (`ffmpeg -g 5 -bf 0`). A video fills the first screen behind the headline. A photograph uploaded there sits in a frame beside it.
+
 Every photograph shipped here is a generated placeholder. Each frame is labelled “Photograph to follow”.
 
 1. Put the new file at the path in `src/content/assets.ts`, or change `src` to the new path.
@@ -63,7 +65,7 @@ Every photograph shipped here is a generated placeholder. Each frame is labelled
 
 Files:
 
-- `public/images/hero-dental.webp`
+- `public/images/hero-dental.webp` (appointments block)
 - `public/images/clinic-interior.webp`
 - `public/images/clinic-team.webp`
 - `public/images/about-clinic.webp`
