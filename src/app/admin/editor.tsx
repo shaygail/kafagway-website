@@ -619,7 +619,7 @@ export function Editor({
         {section === "photos" ? (
           <div className="space-y-4">
             <p className="text-sm text-brown">
-              The home portrait and the appointments block take a photograph or a video. Use an MP4, MOV, or WebM up to 25 MB. An MP4 is the reliable choice. The video plays silently and loops. The same upload is also on the Homepage, next to a picture of that part of the page. The logo is separate so a treatment photograph is not used in its place by mistake.
+              The home portrait and the appointments block take a photograph or a video. Use an MP4, MOV, or WebM up to 25 MB. An MP4 is the reliable choice. Videos are silent. The home video moves as a visitor scrolls, and the appointments video loops. The same upload is also on the Homepage, next to a picture of that part of the page. The logo is separate so a treatment photograph is not used in its place by mistake.
             </p>
             <PhotoControl
               frame="logo"

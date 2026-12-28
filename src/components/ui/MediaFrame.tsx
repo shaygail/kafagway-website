@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useRef } from "react";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { ScrollVideo } from "@/components/ui/ScrollVideo";
 import { useSite } from "@/components/site/SiteProvider";
 import type { AssetKey } from "@/content/assets";
 import { cn } from "@/lib/cn";
@@ -126,6 +127,7 @@ export function MediaFrame({
   label = true,
   fill = false,
   entrance = true,
+  scrub = false,
 }: {
   image: AssetKey;
   className?: string;
@@ -136,6 +138,8 @@ export function MediaFrame({
   fill?: boolean;
   /** Fade and scale as the frame enters. Off for the first-screen hero, which only drifts. */
   entrance?: boolean;
+  /** A video follows the scroll instead of looping. Needs a ScrollStage around the frame. */
+  scrub?: boolean;
 }) {
   const asset = useSite().assets[image];
   return (
@@ -148,7 +152,7 @@ export function MediaFrame({
     >
       {asset.video ? (
         <div className="absolute inset-0">
-          <LoopVideo image={image} />
+          {scrub ? <ScrollVideo src={asset.src} label={asset.alt} /> : <LoopVideo image={image} />}
         </div>
       ) : parallax ? (
         <ParallaxImage image={image} priority={priority} sizes={sizes} entrance={entrance} />

@@ -1,12 +1,13 @@
 import { ArrowButton } from "@/components/ui/ArrowButton";
 import { MediaFrame } from "@/components/ui/MediaFrame";
 import { Reveal } from "@/components/ui/Reveal";
+import { ScrollStage } from "@/components/ui/ScrollVideo";
 import { getSite } from "@/lib/site";
 
 export async function Hero() {
-  const { clinic, home } = await getSite();
+  const { clinic, home, assets } = await getSite();
   const copy = home.hero;
-  return (
+  const hero = (
     <section className="bg-ink text-paper" aria-labelledby="hero-heading">
       <div className="p-[var(--frame)]">
         <div className="flex min-h-[calc(100svh-2*var(--frame))] flex-col border border-white/25">
@@ -16,6 +17,7 @@ export async function Hero() {
                 image="heroDental"
                 priority
                 parallax
+                scrub
                 entrance={false}
                 fill
                 className="media-zoom top-2 right-2 bottom-2 left-2 border border-white/35 sm:top-3 sm:right-3 sm:bottom-3 sm:left-3 lg:top-20 lg:right-4 lg:bottom-4 lg:left-4"
@@ -55,4 +57,5 @@ export async function Hero() {
       </div>
     </section>
   );
+  return assets.heroDental.video ? <ScrollStage>{hero}</ScrollStage> : hero;
 }
